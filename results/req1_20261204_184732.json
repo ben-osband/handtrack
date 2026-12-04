@@ -1,0 +1,38 @@
+{
+  "timestamp": "2026-12-04T18:47:32",
+  "device": {
+    "name": "Orbbec Gemini 2",
+    "serial": "AY6995300DG",
+    "firmware": "1.4.92",
+    "connection": "USB3.0"
+  },
+  "config": {
+    "color": "640x480 RGB @ 30",
+    "depth": "640x400 Y16 @ 30, HW D2C -> color res",
+    "frame_sync": true,
+    "display": true
+  },
+  "intrinsics": {
+    "fx": 516.0612182617188,
+    "fy": 516.1633911132812,
+    "cx": 325.44659423828125,
+    "cy": 241.12033081054688,
+    "width": 640,
+    "height": 480
+  },
+  "depth_scale": 1.0,
+  "duration_s": 59.954,
+  "frames": 1796,
+  "expected_frames": 1800,
+  "avg_fps_host": 29.94,
+  "avg_fps_device": 29.94,
+  "dropped_color": 0,
+  "dropped_depth": 0,
+  "timeouts": 0,
+  "frame_interval_ms_max": 130.6,
+  "frame_interval_ms_p99": 37.8,
+  "color_depth_skew_ms_mean": 3.35,
+  "color_depth_skew_ms_max": 3.36,
+  "read_ms_min": 0.7,
+  "read_ms_median": 19.78
+}
