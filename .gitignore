@@ -1,2 +1,9 @@
 __pycache__/
 *.pyc
+Log/
+runs/
+datasets/
+*.pt
+*.engine
+*.onnx
+!models/*/weights/best.pt
