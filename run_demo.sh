@@ -11,6 +11,14 @@ export YOLO_OFFLINE=1
 
 # Keep the screen on during the demo (X session setting, no sudo needed)
 xset s off -dpms 2>/dev/null || true
+# xscreensaver ignores xset, so dismiss it once a minute until the demo exits
+# ($$ stays the demo's PID through the exec below)
+if command -v xscreensaver-command >/dev/null; then
+    ( while kill -0 $$ 2>/dev/null; do
+          xscreensaver-command -deactivate >/dev/null 2>&1 || true
+          sleep 60
+      done ) &
+fi
 
 # Max clocks give the steadiest 30 FPS; only possible if sudo needs no password here
 if sudo -n jetson_clocks 2>/dev/null; then
