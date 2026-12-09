@@ -11,6 +11,10 @@ Orbbec Gemini 2 RGB-D camera (ECE 1895).
 | `models/hand_v8n/` | Trained model (`weights/best.pt`) and training curves |
 | `hand_pose.py` | `HandPoseModel`: most confident hand's 21 keypoints; skeleton drawing; `--export` builds the TensorRT engine |
 | `req2_keypoints.py` | Requirement 2 test: live skeleton + 60 s frame-rate log → `results/` |
+| `geometry.py` | Keypoint → 3D (mm): robust "foreground" depth window, deprojection, palm-depth fallback |
+| `req3_depth_accuracy.py` | Requirement 3 test: live landmark XYZ; measured vs tape-measured Z → `results/` (JSON + plot) |
+| `viz.py` | Shared OpenCV text-panel helper |
+| `tests/` | Unit tests (`python -m pytest`), no camera needed |
 
 ## Jetson setup
 
