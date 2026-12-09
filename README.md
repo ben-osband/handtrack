@@ -24,6 +24,7 @@ Orbbec Gemini 2 RGB-D camera (ECE 1895).
 | `run_demo.sh` | Standalone launcher (Requirement 8): fullscreen demo, offline, screen kept on |
 | `req8_standalone_check.py` | Requirement 8 pre-check: local files, and logs any network attempt while the app runs |
 | `deploy/handtrack-demo.desktop` | Desktop icon for `run_demo.sh` (no terminal needed) |
+| `results_summary.py` | Newest result of every requirement test in one Markdown table → `results/SUMMARY.md` |
 | `viz.py` | Shared OpenCV text-panel helper |
 | `tests/` | Unit tests (`python -m pytest`), no camera needed |
 
