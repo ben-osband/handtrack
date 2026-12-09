@@ -43,3 +43,19 @@ def test_short_dropout_holds_long_dropout_resets():
     depth[:] = 800                                     # new hand: no blending with the old one
     st = tr.update_from_hand(make_hand(), depth, 5 / 30)
     assert st.filt[INDEX_TIP, 2] == 800
+
+
+def test_tracker_pinch_state():
+    depth = np.full((480, 640), 500, np.uint16)
+    tr = HandTracker(INTR, model=NoModel(), filter_kw={"alpha": 1.0})
+    h = make_hand()
+    h.xy[THUMB_TIP] = [300, 240]
+    h.xy[INDEX_TIP] = [400, 240]                  # 100 px apart at 500 mm ~ 97 mm
+    st = tr.update_from_hand(h, depth, 0.0)
+    assert not st.pinched and st.pinch_mm == np.float64(st.pinch_mm) and 90 < st.pinch_mm < 100
+    h.xy[INDEX_TIP] = [310, 240]                  # ~10 mm
+    st = tr.update_from_hand(h, depth, 1 / 30)
+    assert st.pinched
+    for i in range(10):                           # hand lost -> released
+        st = tr.update_from_hand(None, depth, (2 + i) / 30)
+    assert not st.pinched

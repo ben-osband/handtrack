@@ -16,6 +16,8 @@ Orbbec Gemini 2 RGB-D camera (ECE 1895).
 | `filtering.py` | Exponential (EMA) filter from the proposal, optional dead zone; One-Euro alternative |
 | `tracker.py` | `HandTracker`: frame → keypoints → 3D → filter → `HandState` (palm centre, pinch point) |
 | `req4_stationary.py` | Requirement 4 test: 10 s stationary hand, peak-to-peak XYZ, offline alpha sweep → `results/` |
+| `gestures.py` | `PinchDetector`: thumb–index 3D distance with hysteresis (enter < 30 mm, exit > 50 mm) |
+| `req5_pinch_trials.py` | Requirement 5 test: prompted pinch/release trials, accuracy, offline threshold sweep → `results/` |
 | `viz.py` | Shared OpenCV text-panel helper |
 | `tests/` | Unit tests (`python -m pytest`), no camera needed |
 

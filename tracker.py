@@ -1,6 +1,6 @@
 """Hand-tracking pipeline: RGB-D frame -> filtered 3D hand state.
 
-    camera frame ─► HandPoseModel (GPU) ─► keypoints_to_3d ─► filter ─► HandState
+    camera frame ─► HandPoseModel (GPU) ─► keypoints_to_3d ─► filter ─► pinch ─► HandState
 
 Only the key landmarks (hand_pose.KEY_LANDMARKS) are reconstructed in 3D;
 the others stay NaN in the arrays.
@@ -17,6 +17,7 @@ import numpy as np
 from camera import Intrinsics, RGBDFrame
 from filtering import make_filter
 from geometry import PALM, keypoints_to_3d
+from gestures import PinchDetector, pinch_distance
 from hand_pose import INDEX_TIP, KEY_LANDMARKS, THUMB_TIP, Hand, HandPoseModel
 
 warnings.filterwarnings("ignore", "Mean of empty slice")   # palm points can all be NaN for a frame
@@ -31,6 +32,8 @@ class HandState:
     raw: np.ndarray = field(default_factory=lambda: np.full((21, 3), np.nan))   # mm, unfiltered
     filt: np.ndarray = field(default_factory=lambda: np.full((21, 3), np.nan))  # mm, filtered
     measured: np.ndarray = field(default_factory=lambda: np.zeros(21, bool))    # own depth (not palm)
+    pinch_mm: float = float("nan")            # filtered thumb-tip to index-tip distance
+    pinched: bool = False
 
     @property
     def palm(self) -> np.ndarray:
@@ -46,11 +49,12 @@ class HandState:
 class HandTracker:
     def __init__(self, intrinsics: Intrinsics, depth_scale: float = 1.0, model: HandPoseModel | None = None,
                  filter_kind: str = "ema", filter_kw: dict | None = None, max_missing: int = 5,
-                 depth_radius: int = 4):
+                 depth_radius: int = 4, pinch: PinchDetector | None = None):
         self.intr = intrinsics
         self.depth_scale = depth_scale
         self.model = model or HandPoseModel()
         self.filter = make_filter(filter_kind, **(filter_kw or {"alpha": 0.4}))
+        self.pinch = pinch or PinchDetector()
         self.max_missing = max_missing
         self.depth_radius = depth_radius
         self.missing = max_missing + 1
@@ -67,17 +71,22 @@ class HandTracker:
             self.missing += 1
             if self.missing > self.max_missing or self.last is None:
                 self.filter.reset()
+                self.pinch.reset()
                 self.last = HandState(t=t)
                 return self.last
             held = self.last
             self.last = HandState(t=t, detected=False, tracking=held.tracking, hand=None,
-                                  raw=np.full((21, 3), np.nan), filt=held.filt, measured=np.zeros(21, bool))
+                                  raw=np.full((21, 3), np.nan), filt=held.filt, measured=np.zeros(21, bool),
+                                  pinch_mm=held.pinch_mm, pinched=held.pinched)
             return self.last
 
         self.missing = 0
         raw, measured = keypoints_to_3d(hand.xy, depth, self.intr, self.depth_scale,
                                         radius=self.depth_radius, indices=KEY_LANDMARKS)
         filt = self.filter(raw, t)
+        dist = pinch_distance(filt[THUMB_TIP], filt[INDEX_TIP])
+        pinched = self.pinch.update(dist)
         self.last = HandState(t=t, detected=True, tracking=bool(np.isfinite(filt[list(PALM)]).any()),
-                              hand=hand, raw=raw, filt=filt, measured=measured)
+                              hand=hand, raw=raw, filt=filt, measured=measured,
+                              pinch_mm=dist, pinched=pinched)
         return self.last
