@@ -1,5 +1,6 @@
 """3D hand-interaction application.
 
+    python app.py                         # Requirement 7: three-cube assembly demonstration
     python app.py --task manipulation     # Requirement 6: grab, move in X/Y/Z, release (repeated trials)
     python app.py --fullscreen            # final demo look
 
@@ -19,7 +20,7 @@ Keys (setup only; the task itself is hand-only):
 --sim runs without the camera: a scripted virtual hand performs the task,
 which tests the application logic and rendering on their own.
 
-Results: results/req6_<time>.json (+ screenshots with --screenshots DIR).
+Results: results/req6_<time>.json or req7_<time>.json (+ screenshots with --screenshots DIR).
 """
 
 import argparse
@@ -106,7 +107,7 @@ class ManipulationTask:
             else:
                 self.pause_until = t + 2.0
 
-    def hud(self, t):
+    def hud(self, t, it: Interaction):
         lines = [f"Task: grab the cube, place it in the target",
                  f"Trial {min(self.trial + 1, self.trials)}/{self.trials}   "
                  f"successes {sum(r['success'] for r in self.records)}"]
@@ -130,7 +131,70 @@ class ManipulationTask:
                 "trials": self.records}
 
 
-TASKS = {"manipulation": ManipulationTask}
+class AssemblyTask:
+    """Requirement 7: place three cubes into their outlines, which form a small structure
+    (two blocks side by side, the third bridging on top). Every placement needs X, Y and Z motion."""
+
+    name, req = "assembly", "req7"
+    LAYOUT = [  # name, color, start, target
+        ("blue", BLUE, (-1.0, 0.6, 0.5), (0.45, 0.125, -0.5)),
+        ("green", GREEN, (-0.45, 0.95, 0.85), (0.75, 0.125, -0.5)),
+        ("red", RED, (-0.8, 0.125, 0.1), (0.6, 0.375, -0.5)),
+    ]
+
+    def __init__(self):
+        self.objects = [Obj(n, c, np.array(s, float), target=np.array(t, float)) for n, c, s, t in self.LAYOUT]
+        self.reset(time.monotonic())
+
+    def reset(self, t):
+        for o, (_, _, start, _) in zip(self.objects, self.LAYOUT):
+            o.pos, o.placed = np.array(start, float), False
+        self.t_start = t
+        self.t_first_move = None
+        self.placed_at = {}
+        self.grabs = self.releases = 0
+        self.done = False
+        self.t_done = None
+
+    def on_frame(self, t, it: Interaction, events):
+        if self.done:
+            return
+        for kind, name in events:
+            if kind == "grab":
+                self.grabs += 1
+                self.t_first_move = self.t_first_move or t
+            elif kind == "release":
+                self.releases += 1
+            elif kind == "place":
+                self.placed_at[name] = round(t - self.t_start, 2)
+            elif kind == "complete":
+                self.done, self.t_done = True, t
+
+    def hud(self, t, it: Interaction):
+        n = sum(o.placed for o in self.objects)
+        el = (self.t_done or t) - self.t_start
+        lines = ["Task: put each cube in its outline", f"placed {n}/3    time {el:5.1f} s"]
+        lines += [f"  {o.name:6s} {'placed' if o.placed else '-'}" for o in self.objects]
+        return lines + (axis_lines(it.grabbed) if it.grabbed is not None else [])
+
+    def banner(self, t):
+        if self.done:
+            return f"Assembly complete in {self.t_done - self.t_start:.1f} s"
+        if t - self.t_start < 4 and self.t_first_move is None:
+            return "Pinch a cube to grab it"
+        return None
+
+    def results(self):
+        return {"task": self.name, "completed": self.done,
+                "targets_registered": sum(o.placed for o in self.objects), "targets_total": len(self.objects),
+                "total_time_s": round(self.t_done - self.t_start, 2) if self.done else None,
+                "time_from_first_grab_s": round(self.t_done - self.t_first_move, 2)
+                if self.done and self.t_first_move else None,
+                "placed_at_s": self.placed_at, "grabs": self.grabs, "releases": self.releases,
+                "releases_off_target": self.releases - len(self.placed_at)}
+
+
+TASKS = {"manipulation": ManipulationTask, "assembly": AssemblyTask}
 
 
 def axis_lines(o: Obj):
@@ -350,7 +414,7 @@ def main():
             frame_times.append(now)
             fps = 30 / (frame_times[-1] - frame_times[-31]) if len(frame_times) > 31 else 0.0  # last 30 frames
 
-            panel = build_panel(ren.panel_w, ren.height, cam_img, hand_lines(st, it) + [""] + task.hud(now), fps)
+            panel = build_panel(ren.panel_w, ren.height, cam_img, hand_lines(st, it) + [""] + task.hud(now, it), fps)
             ren.draw(task.objects, it, bounds, panel, banner=task.banner(now), swap=False)
             if args.screenshots and (now - t0 >= next_shot or events):
                 cv2.imwrite(str(args.screenshots / f"{task.req}_{n_shot:04d}.png"), ren.screenshot())

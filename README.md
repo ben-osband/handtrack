@@ -20,7 +20,7 @@ Orbbec Gemini 2 RGB-D camera (ECE 1895).
 | `req5_pinch_trials.py` | Requirement 5 test: prompted pinch/release trials, accuracy, offline threshold sweep → `results/` |
 | `interaction.py` | Hand → world mapping, grab/move/release state machine, placement on targets (no graphics) |
 | `renderer.py` | OpenGL scene (PyOpenGL + GLFW): cubes, targets, shadows/drop lines for depth, side panel |
-| `app.py` | The application. `--task manipulation` = Requirement 6 test (repeated grab → move X/Y/Z → place trials); `--sim` runs a scripted hand without the camera |
+| `app.py` | The application. Default = Requirement 7 three-cube assembly demo; `--task manipulation` = Requirement 6 test (repeated grab → move X/Y/Z → place trials); `--sim` runs a scripted hand without the camera |
 | `viz.py` | Shared OpenCV text-panel helper |
 | `tests/` | Unit tests (`python -m pytest`), no camera needed |
 

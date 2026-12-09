@@ -54,3 +54,24 @@ def test_cube_grabbed_during_pause_is_dropped_at_next_trial():
         task.on_frame(t, it, it.update(True, True, p))
     assert it.grabbed is None
     np.testing.assert_allclose(task.cube.pos, ManipulationTask.START)
+
+
+def test_assembly_task_completes_all_three():
+    from app import AssemblyTask
+    task = AssemblyTask()
+    it = run(task)
+    r = task.results()
+    assert r["completed"] and r["targets_registered"] == 3
+    assert set(r["placed_at_s"]) == {"blue", "green", "red"}
+    assert it.counts["placements"] == 3
+
+
+def test_assembly_targets_need_xyz_motion_and_do_not_overlap():
+    from app import AssemblyTask
+    tg = [np.array(t) for *_, t in AssemblyTask.LAYOUT]
+    for (_, _, s, t) in AssemblyTask.LAYOUT:
+        d = np.abs(np.array(t) - np.array(s))
+        assert d[0] > 0.5 and d[2] > 0.5 and d[1] > 0.2
+    for i in range(3):
+        for j in range(i + 1, 3):
+            assert np.max(np.abs(tg[i] - tg[j])) >= 0.25        # cubes are 0.25 wide
