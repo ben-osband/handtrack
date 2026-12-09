@@ -18,6 +18,9 @@ Orbbec Gemini 2 RGB-D camera (ECE 1895).
 | `req4_stationary.py` | Requirement 4 test: 10 s stationary hand, peak-to-peak XYZ, offline alpha sweep → `results/` |
 | `gestures.py` | `PinchDetector`: thumb–index 3D distance with hysteresis (enter < 30 mm, exit > 50 mm) |
 | `req5_pinch_trials.py` | Requirement 5 test: prompted pinch/release trials, accuracy, offline threshold sweep → `results/` |
+| `interaction.py` | Hand → world mapping, grab/move/release state machine, placement on targets (no graphics) |
+| `renderer.py` | OpenGL scene (PyOpenGL + GLFW): cubes, targets, shadows/drop lines for depth, side panel |
+| `app.py` | The application. `--task manipulation` = Requirement 6 test (repeated grab → move X/Y/Z → place trials); `--sim` runs a scripted hand without the camera |
 | `viz.py` | Shared OpenCV text-panel helper |
 | `tests/` | Unit tests (`python -m pytest`), no camera needed |
 
@@ -44,7 +47,7 @@ SP=$(python -c "import site; print(site.getsitepackages()[0])")
 for d in tensorrt tensorrt-10.3.0.dist-info tensorrt_dispatch tensorrt_lean; do
   ln -sfn /usr/lib/python3.10/dist-packages/$d $SP/$d
 done
-echo "numpy<2" > /tmp/np.txt && pip install -c /tmp/np.txt onnx onnxslim
+echo "numpy<2" > /tmp/np.txt && pip install -c /tmp/np.txt onnx onnxslim PyOpenGL glfw pytest
 python hand_pose.py --export     # ~8 min; writes models/hand_v8n/weights/best.engine
 ```
 

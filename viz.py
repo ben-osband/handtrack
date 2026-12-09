@@ -15,7 +15,8 @@ def draw_panel(img: np.ndarray, lines: list[str], org=(8, 8), scale: float = 0.5
     h = lh * len(lines) + 8
     x, y = org
     x2, y2 = min(x + w, img.shape[1]), min(y + h, img.shape[0])
-    roi = img[y:y2, x:x2]
-    roi[:] = (roi * (1 - alpha)).astype(img.dtype)
+    if alpha > 0:
+        roi = img[y:y2, x:x2]
+        roi[:] = (roi * (1 - alpha)).astype(img.dtype)
     for i, s in enumerate(lines):
         cv2.putText(img, s, (x + 6, y + lh * (i + 1) - 4), font, scale, color, 1, cv2.LINE_AA)

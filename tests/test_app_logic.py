@@ -1,0 +1,37 @@
+"""Headless: the scripted virtual hand completes the tasks through the real interaction logic."""
+import numpy as np
+
+from app import PLACE_TOL, Autopilot, ManipulationTask
+from interaction import Bounds, Interaction
+
+
+def run(task, seconds=120, fps=30):
+    it = Interaction(task.objects, Bounds(), place_tol=PLACE_TOL)
+    pilot = Autopilot(task, it, seed=0)
+    task.reset(0.0)
+    for i in range(int(seconds * fps)):
+        t = i / fps
+        tracking, pinched, hand = pilot.step(1 / fps)
+        task.on_frame(t, it, it.update(tracking, pinched, hand))
+        if task.done:
+            return it
+    raise AssertionError("task not finished")
+
+
+def test_manipulation_task_all_trials_succeed():
+    task = ManipulationTask(trials=4, seed=3)
+    it = run(task)
+    r = task.results()
+    assert r["successes"] == 4 and r["all_axes_moved_in_successes"]
+    assert it.counts["placements"] == 4
+    for rec in r["trials"]:
+        assert all(abs(v) >= 0.15 for v in rec["target_offset"])     # every trial needs X, Y and Z motion
+
+
+def test_manipulation_timeout_counts_as_failure():
+    task = ManipulationTask(trials=1, time_limit=2.0, seed=0)
+    it = Interaction(task.objects, Bounds(), place_tol=PLACE_TOL)
+    task.reset(0.0)
+    for i in range(100):                       # hand never shows up
+        task.on_frame(i / 30, it, it.update(False, False, None))
+    assert task.done and task.results()["successes"] == 0
