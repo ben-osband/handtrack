@@ -10,4 +10,4 @@
 
 cd ~/workspace/handtrack
 source ~/miniconda3/bin/activate handtrack
-python train_hand_pose.py --v2 --batch 64 --workers 8
+python training/train_hand_pose.py --v2 --batch 64 --workers 8

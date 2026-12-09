@@ -1,8 +1,8 @@
 import numpy as np
 
-from camera import Intrinsics
-from hand_pose import INDEX_TIP, THUMB_TIP, Hand
-from tracker import HandTracker
+from handtrack.camera import Intrinsics
+from handtrack.hand_pose import INDEX_TIP, THUMB_TIP, Hand
+from handtrack.tracker import HandTracker
 
 INTR = Intrinsics(fx=516.06, fy=516.16, cx=325.45, cy=241.12, width=640, height=480)
 

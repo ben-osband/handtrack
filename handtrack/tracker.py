@@ -14,11 +14,11 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from camera import Intrinsics, RGBDFrame
-from filtering import make_filter
-from geometry import PALM, keypoints_to_3d, palm_frame
-from gestures import PinchDetector, pinch_distance
-from hand_pose import INDEX_TIP, KEY_LANDMARKS, THUMB_TIP, Hand, HandPoseModel
+from handtrack.camera import Intrinsics, RGBDFrame
+from handtrack.filtering import make_filter
+from handtrack.geometry import PALM, keypoints_to_3d, palm_frame
+from handtrack.gestures import PinchDetector, pinch_distance
+from handtrack.hand_pose import INDEX_TIP, KEY_LANDMARKS, THUMB_TIP, Hand, HandPoseModel
 
 warnings.filterwarnings("ignore", "Mean of empty slice")   # palm points can all be NaN for a frame
 

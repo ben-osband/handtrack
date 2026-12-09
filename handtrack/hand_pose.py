@@ -9,7 +9,7 @@ exists: on the Orin Nano it runs at ~66 FPS vs ~38 FPS for the PyTorch
 weights. The engine is specific to this Jetson + TensorRT version, so it is
 not committed; build it once with:
 
-    python hand_pose.py --export        # ~8 min
+    python -m handtrack.hand_pose --export        # ~8 min
 
 Keypoint order (MediaPipe convention, same as the training data):
    0 wrist
@@ -31,7 +31,7 @@ import numpy as np
 # download checks. Set before ultralytics is first imported.
 os.environ.setdefault("YOLO_OFFLINE", "1")
 
-MODEL_DIR = Path(__file__).parent / "models" / "hand_v2" / "weights"
+MODEL_DIR = Path(__file__).resolve().parents[1] / "models" / "hand_v2" / "weights"
 ENGINE_IMGSZ = (480, 640)   # (h, w): camera resolution, so no letterbox padding is wasted
 
 # Landmarks named in the proposal

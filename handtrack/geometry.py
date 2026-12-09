@@ -28,8 +28,8 @@ the palm's depth instead, keeping its own (u, v).
 
 import numpy as np
 
-from camera import Intrinsics
-from hand_pose import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, WRIST
+from handtrack.camera import Intrinsics
+from handtrack.hand_pose import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, WRIST
 
 PALM = (WRIST, INDEX_MCP, MIDDLE_MCP, PINKY_MCP)
 

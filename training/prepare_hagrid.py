@@ -31,8 +31,8 @@ Output:
 Re-running skips images already downloaded, so an interrupted run resumes.
 
 Usage (CRC login node; takes a while, run it inside tmux or screen):
-  python prepare_hagrid.py --out datasets                      # 1000 + 60 per gesture
-  python prepare_hagrid.py --out datasets --per-class 300 --classes ok fist   # quick test
+  python training/prepare_hagrid.py --out datasets                      # 1000 + 60 per gesture
+  python training/prepare_hagrid.py --out datasets --per-class 300 --classes ok fist   # quick test
 """
 
 import argparse

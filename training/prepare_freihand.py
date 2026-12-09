@@ -29,8 +29,8 @@ Images are read straight from the zip (no extract step). Output:
 
 Usage (CRC login node; the datasets dir is the Ultralytics datasets_dir):
   wget https://lmb.informatik.uni-freiburg.de/data/freihand/FreiHAND_pub_v2.zip -P ~/scratch
-  python prepare_freihand.py --zip ~/scratch/FreiHAND_pub_v2.zip --out datasets
-  python prepare_freihand.py --zip ... --out ... --check 12   # also writes a contact sheet to verify
+  python training/prepare_freihand.py --zip ~/scratch/FreiHAND_pub_v2.zip --out datasets
+  python training/prepare_freihand.py --zip ... --out ... --check 12   # also writes a contact sheet to verify
 """
 
 import argparse

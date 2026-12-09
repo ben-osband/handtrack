@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from camera import Intrinsics
-from geometry import deproject, keypoints_to_3d, project, sample_depth
+from handtrack.camera import Intrinsics
+from handtrack.geometry import deproject, keypoints_to_3d, project, sample_depth
 
 INTR = Intrinsics(fx=516.06, fy=516.16, cx=325.45, cy=241.12, width=640, height=480)
 

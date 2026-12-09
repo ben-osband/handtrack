@@ -15,13 +15,13 @@ Keypoint order (MediaPipe convention):
   17-20 pinky  (mcp, pip, dip, tip)       -> 17 = pinky joint
 
 Usage:
-  python train_hand_pose.py --pilot          # 1 epoch, to time training on this machine
-  python train_hand_pose.py                  # full run (default 100 epochs)
-  python train_hand_pose.py --resume         # continue an interrupted run
+  python training/train_hand_pose.py --pilot          # 1 epoch, to time training on this machine
+  python training/train_hand_pose.py                  # full run (default 100 epochs)
+  python training/train_hand_pose.py --resume         # continue an interrupted run
 
 Model v2 (adds FreiHAND's curled fingers, pinches and grasps):
-  python train_hand_pose.py --v2 --batch 64 --workers 8
-  python train_hand_pose.py --v2 --resume
+  python training/train_hand_pose.py --v2 --batch 64 --workers 8
+  python training/train_hand_pose.py --v2 --resume
   --v2 = yolov8n-pose on datasets/hand-v2.yaml (hand-keypoints + FreiHAND,
   from prepare_freihand.py), 640 px full-frame input as before, 50 epochs,
   name hand_v2, plus two augmentations:
@@ -42,7 +42,8 @@ from pathlib import Path
 
 from ultralytics import YOLO
 
-RUNS_DIR = Path(__file__).parent / "runs" / "pose"
+ROOT = Path(__file__).resolve().parents[1]   # repo root: runs/ and datasets/ live there
+RUNS_DIR = ROOT / "runs" / "pose"
 
 
 def main():
@@ -62,7 +63,7 @@ def main():
     ap.add_argument("--resume", action="store_true", help="resume the run named --name")
     args = ap.parse_args()
 
-    preset = ({"model": "yolov8n-pose.pt", "data": str(Path(__file__).parent / "datasets" / "hand-v2.yaml"),
+    preset = ({"model": "yolov8n-pose.pt", "data": str(ROOT / "datasets" / "hand-v2.yaml"),
                "epochs": 50, "imgsz": 640, "scale": 0.75, "degrees": 30.0} if args.v2 else
               {"model": "yolov8n-pose.pt", "data": "hand-keypoints.yaml",
                "epochs": 100, "imgsz": 640, "scale": 0.5, "degrees": 0.0})

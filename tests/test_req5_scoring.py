@@ -1,7 +1,7 @@
 import numpy as np
 
-from gestures import run_detector
-from req5_pinch_trials import score, summarize
+from handtrack.gestures import run_detector
+from verification.req5_pinch_trials import score, summarize
 
 FPS, PHASE, EVAL = 30, 2.5, 1.0
 

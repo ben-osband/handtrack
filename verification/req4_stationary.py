@@ -17,13 +17,14 @@ filter's time constant at the measured frame rate.
 Output: results/req4_<time>.json, .png (traces), .npz (raw trace).
 
 Usage:
-  python req4_stationary.py                       # EMA, alpha 0.4
-  python req4_stationary.py --alpha 0.2
-  python req4_stationary.py --filter one_euro
+  python verification/req4_stationary.py                       # EMA, alpha 0.4
+  python verification/req4_stationary.py --alpha 0.2
+  python verification/req4_stationary.py --filter one_euro
 """
 
 import argparse
 import json
+import sys
 import time
 import warnings
 from datetime import datetime
@@ -32,12 +33,15 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from camera import RGBDCamera
-from filtering import ExpFilter, OneEuroFilter, lag_frames, peak_to_peak
-from geometry import PALM
-from hand_pose import INDEX_TIP, THUMB_TIP, WRIST, HandPoseModel, draw_hand
-from tracker import HandTracker
-from viz import draw_panel
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for `import handtrack`
+
+from handtrack import RESULTS_DIR  # noqa: E402
+from handtrack.camera import RGBDCamera
+from handtrack.filtering import ExpFilter, OneEuroFilter, lag_frames, peak_to_peak
+from handtrack.geometry import PALM
+from handtrack.hand_pose import INDEX_TIP, THUMB_TIP, WRIST, HandPoseModel, draw_hand
+from handtrack.tracker import HandTracker
+from handtrack.viz import draw_panel
 
 warnings.filterwarnings("ignore", "Mean of empty slice")   # NaN rows = detection dropouts
 POINTS = {"palm": None, "index_tip": INDEX_TIP, "thumb_tip": THUMB_TIP, "wrist": WRIST}
@@ -187,7 +191,7 @@ def main():
         lag = f"{s['lag_ms']}ms" if s["lag_ms"] is not None else "adapt"
         print(f"{s['filter']:30s} {lag:>6s} " + " ".join(f"{s[n]:9.1f}" for n in POINTS))
 
-    out_dir = Path(__file__).parent / "results"
+    out_dir = RESULTS_DIR
     out_dir.mkdir(exist_ok=True)
     stem = out_dir / f"req4_{datetime.now():%Y%m%d_%H%M%S}"
     stem.with_suffix(".json").write_text(json.dumps(results, indent=2))

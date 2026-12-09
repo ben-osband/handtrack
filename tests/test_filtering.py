@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from filtering import ExpFilter, OneEuroFilter, lag_frames, peak_to_peak
+from handtrack.filtering import ExpFilter, OneEuroFilter, lag_frames, peak_to_peak
 
 
 def test_ema_matches_formula():

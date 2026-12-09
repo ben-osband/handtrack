@@ -15,13 +15,14 @@ hand is detected and drawn too.
 Results are printed and saved as JSON in results/.
 
 Usage:
-  python req2_keypoints.py                    # 60 s with live view
-  python req2_keypoints.py --no-display
-  python req2_keypoints.py --weights models/hand_v8n/weights/best.pt   # the v1 model, for comparison
+  python verification/req2_keypoints.py                    # 60 s with live view
+  python verification/req2_keypoints.py --no-display
+  python verification/req2_keypoints.py --weights models/hand_v8n/weights/best.pt   # the v1 model, for comparison
 """
 
 import argparse
 import json
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -30,8 +31,11 @@ import cv2
 import numpy as np
 import torch
 
-from camera import RGBDCamera
-from hand_pose import HandPoseModel, draw_hand
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for `import handtrack`
+
+from handtrack import RESULTS_DIR, ROOT  # noqa: E402
+from handtrack.camera import RGBDCamera
+from handtrack.hand_pose import HandPoseModel, draw_hand
 from req1_acquisition import count_gaps
 
 
@@ -104,7 +108,7 @@ def main():
     model_ms = log[:, 4] + log[:, 5] + log[:, 6]
     results = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
-        "weights": str(model.weights.relative_to(Path(__file__).parent)),
+        "weights": str(model.weights.relative_to(ROOT)),
         "tensorrt": model.is_engine,
         "gpu": torch.cuda.get_device_name(0),
         "display": not args.no_display,
@@ -126,7 +130,7 @@ def main():
     print("\n===== Requirement 2 results =====")
     for k, v in results.items():
         print(f"{k:26s} {v}")
-    out_dir = Path(__file__).parent / "results"
+    out_dir = RESULTS_DIR
     out_dir.mkdir(exist_ok=True)
     out = out_dir / f"req2_{datetime.now():%Y%m%d_%H%M%S}.json"
     out.write_text(json.dumps(results, indent=2))

@@ -1,6 +1,6 @@
 """Collect the newest result of each requirement test into one table.
 
-    python results_summary.py          # prints Markdown, writes results/SUMMARY.md
+    python verification/results_summary.py          # prints Markdown, writes results/SUMMARY.md
 
 Simulation runs (req6_sim_*, req7_sim_*) are ignored: they test the app
 logic, not the system.
@@ -9,7 +9,7 @@ logic, not the system.
 import json
 from pathlib import Path
 
-RESULTS = Path(__file__).parent / "results"
+RESULTS = Path(__file__).resolve().parents[1] / "results"
 
 
 def latest(req: str):

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from gestures import PinchDetector, pinch_distance, run_detector
+from handtrack.gestures import PinchDetector, pinch_distance, run_detector
 
 
 def test_hysteresis():

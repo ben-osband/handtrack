@@ -1,8 +1,8 @@
 """Headless: the scripted virtual hand completes the tasks through the real interaction logic."""
 import numpy as np
 
-from app import PLACE_TOL, Autopilot, ManipulationTask
-from interaction import Bounds, Interaction
+from handtrack.app import PLACE_TOL, Autopilot, ManipulationTask
+from handtrack.interaction import Bounds, Interaction
 
 
 def run(task, seconds=120, fps=30):
@@ -57,7 +57,7 @@ def test_cube_grabbed_during_pause_is_dropped_at_next_trial():
 
 
 def test_assembly_task_completes_all_three():
-    from app import AssemblyTask
+    from handtrack.app import AssemblyTask
     task = AssemblyTask()
     it = run(task)
     r = task.results()
@@ -67,7 +67,7 @@ def test_assembly_task_completes_all_three():
 
 
 def test_assembly_targets_need_xyz_motion_and_do_not_overlap():
-    from app import AssemblyTask
+    from handtrack.app import AssemblyTask
     tg = [np.array(t) for *_, t in AssemblyTask.LAYOUT]
     for (_, _, s, t) in AssemblyTask.LAYOUT:
         d = np.abs(np.array(t) - np.array(s))

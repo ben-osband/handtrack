@@ -11,7 +11,7 @@ so noise around a single threshold cannot toggle the state every frame.
 frames before switching (debounce). A missing measurement (NaN) keeps the
 current state; losing the hand releases.
 
-The thresholds are starting values, to be tuned from req5_pinch_trials.py
+The thresholds are starting values, to be tuned from verification/req5_pinch_trials.py
 recordings (it sweeps them offline and prints the best pair).
 """
 

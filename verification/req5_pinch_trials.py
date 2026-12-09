@@ -17,12 +17,13 @@ same recording; the best (enter, exit) pair is printed for gestures.py.
 Output: results/req5_<time>.json, .png, .npz
 
 Usage:
-  python req5_pinch_trials.py                     # 20 trials (~1m40s)
-  python req5_pinch_trials.py --trials 30 --enter 25 --exit 45
+  python verification/req5_pinch_trials.py                     # 20 trials (~1m40s)
+  python verification/req5_pinch_trials.py --trials 30 --enter 25 --exit 45
 """
 
 import argparse
 import json
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -30,11 +31,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from camera import RGBDCamera
-from gestures import ENTER_MM, EXIT_MM, PinchDetector, run_detector
-from hand_pose import INDEX_TIP, THUMB_TIP, HandPoseModel, draw_hand
-from tracker import HandTracker
-from viz import draw_panel
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for `import handtrack`
+
+from handtrack import RESULTS_DIR  # noqa: E402
+from handtrack.camera import RGBDCamera
+from handtrack.gestures import ENTER_MM, EXIT_MM, PinchDetector, run_detector
+from handtrack.hand_pose import INDEX_TIP, THUMB_TIP, HandPoseModel, draw_hand
+from handtrack.tracker import HandTracker
+from handtrack.viz import draw_panel
 
 
 def score(states, expected, phase_id, t, phase_s, eval_s, ok_frac=0.9):
@@ -180,7 +184,7 @@ def main():
               "distance_mm_p5_p50_p95", "best_thresholds"):
         print(f"{k:24s} {results[k]}")
 
-    out_dir = Path(__file__).parent / "results"
+    out_dir = RESULTS_DIR
     out_dir.mkdir(exist_ok=True)
     stem = out_dir / f"req5_{datetime.now():%Y%m%d_%H%M%S}"
     stem.with_suffix(".json").write_text(json.dumps(results, indent=2))

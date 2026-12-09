@@ -1,8 +1,8 @@
 import numpy as np
 
-from geometry import palm_frame
-from hand_pose import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, WRIST
-from interaction import HandMapping, Interaction, Obj
+from handtrack.geometry import palm_frame
+from handtrack.hand_pose import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, WRIST
+from handtrack.interaction import HandMapping, Interaction, Obj
 
 
 def rot(axis, deg):

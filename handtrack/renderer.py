@@ -15,7 +15,7 @@ import numpy as np
 from OpenGL.GL import *   # noqa: F401,F403  (GL constants/functions)
 from OpenGL.GLU import gluLookAt, gluNewQuadric, gluPerspective, gluSphere
 
-from interaction import GRABBED, HOVER, Bounds, Interaction, Obj
+from handtrack.interaction import GRABBED, HOVER, Bounds, Interaction, Obj
 
 BG = (0.11, 0.12, 0.15)
 CURSOR_COLORS = {"open": (0.95, 0.95, 0.95), HOVER: (1.0, 0.85, 0.1), GRABBED: (0.2, 1.0, 0.3)}

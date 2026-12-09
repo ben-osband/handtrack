@@ -1,6 +1,6 @@
 import numpy as np
 
-from prepare_freihand import project, yolo_label
+from training.prepare_freihand import project, yolo_label
 
 K = np.array([[500.0, 0, 112], [0, 500, 112], [0, 0, 1]])
 

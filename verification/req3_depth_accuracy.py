@@ -19,12 +19,13 @@ Output: table of known vs measured Z, results/req3_<time>.json and a plot
 results/req3_<time>.png.
 
 Usage:
-  python req3_depth_accuracy.py --distances 300 400 500 600 700 800
-  python req3_depth_accuracy.py --mode center --distances 400 600 800 1000
+  python verification/req3_depth_accuracy.py --distances 300 400 500 600 700 800
+  python verification/req3_depth_accuracy.py --mode center --distances 400 600 800 1000
 """
 
 import argparse
 import json
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -32,10 +33,13 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from camera import RGBDCamera, colorize_depth
-from geometry import keypoints_to_3d, sample_depth
-from hand_pose import INDEX_TIP, KEY_LANDMARKS, NAMES, HandPoseModel, draw_hand
-from viz import draw_panel
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for `import handtrack`
+
+from handtrack import RESULTS_DIR  # noqa: E402
+from handtrack.camera import RGBDCamera, colorize_depth
+from handtrack.geometry import keypoints_to_3d, sample_depth
+from handtrack.hand_pose import INDEX_TIP, KEY_LANDMARKS, NAMES, HandPoseModel, draw_hand
+from handtrack.viz import draw_panel
 
 
 def main():
@@ -145,7 +149,7 @@ def main():
     print(f"mean |error| {results['mean_abs_error_mm']} mm ({results['mean_abs_error_pct']} %), "
           f"max {results['max_abs_error_mm']} mm")
 
-    out_dir = Path(__file__).parent / "results"
+    out_dir = RESULTS_DIR
     out_dir.mkdir(exist_ok=True)
     stem = out_dir / f"req3_{datetime.now():%Y%m%d_%H%M%S}"
     stem.with_suffix(".json").write_text(json.dumps(results, indent=2))

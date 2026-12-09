@@ -1,8 +1,8 @@
 """3D hand-interaction application.
 
-    python app.py                         # Requirement 7: three-cube assembly demonstration
-    python app.py --task manipulation     # Requirement 6: grab, move in X/Y/Z, release (repeated trials)
-    python app.py --fullscreen            # final demo look
+    python -m handtrack.app                         # Requirement 7: three-cube assembly demonstration
+    python -m handtrack.app --task manipulation     # Requirement 6: grab, move in X/Y/Z, release (repeated trials)
+    python -m handtrack.app --fullscreen            # final demo look
 
 Pinch (thumb + index) on a cube to grab it, move the hand to move it, open
 the fingers to release. A cube released inside its matching wireframe target
@@ -34,10 +34,11 @@ import cv2
 import glfw
 import numpy as np
 
-from hand_pose import INDEX_TIP, THUMB_TIP, draw_hand     # light: the model itself loads lazily
-from interaction import Bounds, HandMapping, Interaction, Obj
-from renderer import Renderer
-from viz import draw_panel
+from handtrack import RESULTS_DIR
+from handtrack.hand_pose import INDEX_TIP, THUMB_TIP, draw_hand     # light: the model itself loads lazily
+from handtrack.interaction import Bounds, HandMapping, Interaction, Obj
+from handtrack.renderer import Renderer
+from handtrack.viz import draw_panel
 
 RED, GREEN, BLUE = (0.9, 0.25, 0.2), (0.25, 0.8, 0.3), (0.25, 0.45, 0.95)
 PLACE_TOL = np.array([0.12, 0.12, 0.15])     # per-axis placement tolerance; depth is hardest
@@ -350,10 +351,10 @@ def main():
     if args.sim:
         pilot = Autopilot(task, it, seed=args.seed or 0)
     else:
-        from camera import RGBDCamera
-        from gestures import PinchDetector
-        from hand_pose import HandPoseModel
-        from tracker import HandTracker
+        from handtrack.camera import RGBDCamera
+        from handtrack.gestures import PinchDetector
+        from handtrack.hand_pose import HandPoseModel
+        from handtrack.tracker import HandTracker
         model = HandPoseModel()
         model.warmup()
         cam = RGBDCamera()
@@ -449,7 +450,7 @@ def main():
            "frame_interval_ms_p95": round(float(np.percentile(np.diff(ft), 95) * 1e3), 1) if len(ft) > 2 else None,
            "camera_frames_not_rendered": int((np.diff(seqs) - 1).sum()) if len(seqs) > 1 else None,
            **task.results(), "counts": it.counts, "events": log_events}
-    out_dir = Path(__file__).parent / "results"
+    out_dir = RESULTS_DIR
     out_dir.mkdir(exist_ok=True)
     out = out_dir / f"{task.req}_{'sim_' if args.sim else ''}{datetime.now():%Y%m%d_%H%M%S}.json"
     out.write_text(json.dumps(res, indent=2))

@@ -1,6 +1,6 @@
 import numpy as np
 
-from interaction import GRABBED, HOVER, NO_HAND, OPEN, HandMapping, Interaction, Obj
+from handtrack.interaction import GRABBED, HOVER, NO_HAND, OPEN, HandMapping, Interaction, Obj
 
 
 def test_mapping_directions():

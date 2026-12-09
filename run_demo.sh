@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start the hand-tracking demo on the Jetson alone: no network, no development
-# computer (Requirement 8). Extra arguments go to app.py, e.g.
+# computer (Requirement 8). Extra arguments go to the app (handtrack/app.py), e.g.
 #   ./run_demo.sh --task manipulation
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
@@ -19,4 +19,4 @@ else
     echo "jetson_clocks: skipped (run 'sudo jetson_clocks' once for steadier FPS)"
 fi
 
-exec python app.py --fullscreen "$@"
+exec python -m handtrack.app --fullscreen "$@"

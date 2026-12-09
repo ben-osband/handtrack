@@ -12,9 +12,9 @@ assembly. This script checks the software side beforehand:
 Run it inside a network namespace to also prove the app works with NO
 network at all (no sudo needed):
 
-    unshare -rn python req8_standalone_check.py -- --max-seconds 30
+    unshare -rn python verification/req8_standalone_check.py -- --max-seconds 30
 
-Arguments after "--" go to app.py. Output: results/req8_<time>.json
+Arguments after "--" go to the app (handtrack/app.py). Output: results/req8_<time>.json
 """
 
 import json
@@ -26,7 +26,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parents[1]   # repo root
+sys.path.insert(0, str(ROOT))                  # for `import handtrack` (only when the app starts)
 net_events: list[dict] = []
 
 
@@ -56,11 +57,11 @@ def main():
     print(f"network reachable now: {online}   interfaces: {ifaces}")
 
     sys.addaudithook(audit)
-    sys.argv = [str(ROOT / "app.py")] + app_args
+    sys.argv = [str(ROOT / "handtrack" / "app.py")] + app_args
     t_start = time.monotonic()
     ok, err = True, None
     try:
-        runpy.run_path(str(ROOT / "app.py"), run_name="__main__")
+        runpy.run_module("handtrack.app", run_name="__main__", alter_sys=True)
     except SystemExit:
         pass
     except Exception as e:          # report rather than crash: a failure here is a finding

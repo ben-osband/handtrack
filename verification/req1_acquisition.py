@@ -11,13 +11,14 @@ Runs the camera subsystem for a fixed duration and reports:
 Results are printed and saved as JSON in results/.
 
 Usage:
-  python req1_acquisition.py                  # 60 s with live view
-  python req1_acquisition.py --duration 30
-  python req1_acquisition.py --no-display     # measure acquisition alone
+  python verification/req1_acquisition.py                  # 60 s with live view
+  python verification/req1_acquisition.py --duration 30
+  python verification/req1_acquisition.py --no-display     # measure acquisition alone
 """
 
 import argparse
 import json
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -25,7 +26,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from camera import RGBDCamera, colorize_depth
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for `import handtrack`
+
+from handtrack import RESULTS_DIR  # noqa: E402
+from handtrack.camera import RGBDCamera, colorize_depth
 
 
 def count_gaps(indices: np.ndarray) -> int:
@@ -127,7 +131,7 @@ def main():
     for k, v in results.items():
         print(f"{k:26s} {v}")
 
-    out_dir = Path(__file__).parent / "results"
+    out_dir = RESULTS_DIR
     out_dir.mkdir(exist_ok=True)
     out = out_dir / f"req1_{datetime.now():%Y%m%d_%H%M%S}.json"
     out.write_text(json.dumps(results, indent=2))
