@@ -107,9 +107,12 @@ def draw_hand(img: np.ndarray, hand: Hand, kp_conf_min: float = 0.3, label: bool
         if hand.conf[a] >= kp_conf_min and hand.conf[b] >= kp_conf_min:
             cv2.line(img, tuple(pts[a]), tuple(pts[b]), color, 2, cv2.LINE_AA)
     for i, (p, c) in enumerate(zip(pts, hand.conf)):
-        big = i in KEY_LANDMARKS
-        cv2.circle(img, tuple(p), 5 if big else 3, (255, 255, 255) if big else (40, 40, 40),
-                   -1 if c >= kp_conf_min else 1, cv2.LINE_AA)
+        r = 5 if i in KEY_LANDMARKS else 3
+        if c >= kp_conf_min:   # white with a dark rim: visible on skin and on dark backgrounds
+            cv2.circle(img, tuple(p), r + 1, (30, 30, 30), -1, cv2.LINE_AA)
+            cv2.circle(img, tuple(p), r, (255, 255, 255), -1, cv2.LINE_AA)
+        else:                  # low confidence: hollow ring
+            cv2.circle(img, tuple(p), r, (255, 255, 255), 1, cv2.LINE_AA)
     if label:
         x1, y1 = hand.box[:2].astype(int)
         cv2.rectangle(img, tuple(hand.box[:2].astype(int)), tuple(hand.box[2:].astype(int)), (0, 255, 255), 1)
