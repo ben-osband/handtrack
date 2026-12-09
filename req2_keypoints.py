@@ -5,10 +5,12 @@ duration (default 60 s, per the proposal) and reports:
   * software frame rate of the full loop (capture + inference + display)
   * model timing (preprocess / inference / postprocess, from Ultralytics)
   * fraction of frames in which a hand was detected, mean detection score
+  * fraction of frames with two hands (all detected hands are drawn)
   * dropped camera frames (gaps in the hardware frame counter)
 
 Success criterion (proposal): hand-keypoint inference at >= 15 FPS.
-Keep one hand in view (~30-80 cm from the camera) during the test.
+Keep one hand in view (~30-80 cm from the camera) during the test; a second
+hand is detected and drawn too.
 
 Results are printed and saved as JSON in results/.
 
@@ -54,8 +56,8 @@ def main():
             model.detect(f.color)
 
     cap = int(args.duration * cam.fps * 1.5) + 10
-    # host_ns, color_idx, detected, score, pre_ms, inf_ms, post_ms, loop_ms
-    log = np.zeros((cap, 8), dtype=np.float64)
+    # host_ns, color_idx, detected, score, pre_ms, inf_ms, post_ms, loop_ms, n_hands
+    log = np.zeros((cap, 9), dtype=np.float64)
     n = 0
     window = "Req 2: hand keypoints  |  Q/ESC = stop early"
     print(f"Recording for {args.duration:.0f} s ...")
@@ -67,13 +69,14 @@ def main():
             f = cam.read(timeout_ms=1000)
             if f is None:
                 continue
-            hand = model.detect(f.color)
+            hands = model.detect_all(f.color, max_hands=2)
+            hand = hands[0] if hands else None
             sp = model.last_speed_ms
 
             if not args.no_display:
                 view = f.color
-                if hand is not None:
-                    draw_hand(view, hand)
+                for h in hands:
+                    draw_hand(view, h)
                 fps = (n - 1) * 1e9 / (log[n - 1, 0] - log[0, 0]) if n > 2 else 0.0
                 cv2.putText(view, f"{fps:5.1f} FPS  infer {sp.get('inference', 0):4.1f} ms  "
                                   f"t={(t_loop - t0) / 1e9:4.1f}s",
@@ -86,7 +89,7 @@ def main():
             t = time.monotonic_ns()
             log[n] = (t, f.color_index, hand is not None, hand.score if hand else 0.0,
                       sp.get("preprocess", 0), sp.get("inference", 0), sp.get("postprocess", 0),
-                      (t - t_loop) / 1e6)
+                      (t - t_loop) / 1e6, len(hands))
             n += 1
     finally:
         cam.stop()
@@ -110,6 +113,7 @@ def main():
         "avg_fps": round((n - 1) / span, 2),
         "dropped_camera_frames": count_gaps(log[:, 1].astype(np.int64)),
         "hand_detected_frac": round(float(det.mean()), 3),
+        "two_hands_frac": round(float((log[:, 8] >= 2).mean()), 3),
         "mean_score_when_detected": round(float(log[det, 3].mean()), 3) if det.any() else None,
         "model_ms_mean": round(float(model_ms.mean()), 2),
         "model_ms_p95": round(float(np.percentile(model_ms, 95)), 2),

@@ -1,7 +1,8 @@
 """GPU hand-keypoint detection (Requirement 2).
 
-Wraps the fine-tuned YOLOv8n-pose model (21 hand keypoints) and keeps only
-the most confident hand, since the system supports one hand at a time.
+Wraps the fine-tuned YOLOv8n-pose model (21 hand keypoints). detect() keeps
+only the most confident hand, since the interaction supports one hand at a
+time; detect_all() returns every hand (used by the req2 display).
 
 The TensorRT engine (models/hand_v2/weights/best.engine) is used when it
 exists: on the Orin Nano it runs at ~66 FPS vs ~38 FPS for the PyTorch
@@ -83,21 +84,24 @@ class HandPoseModel:
         for _ in range(n):
             self.detect(blank)
 
-    def detect(self, bgr: np.ndarray) -> Hand | None:
-        """Most confident hand in a BGR image, or None."""
-        r = self.model.predict(bgr, imgsz=self.imgsz, conf=self.conf, max_det=5,
+    def detect_all(self, bgr: np.ndarray, max_hands: int = 2) -> list[Hand]:
+        """Hands in a BGR image, most confident first (at most max_hands)."""
+        r = self.model.predict(bgr, imgsz=self.imgsz, conf=self.conf, max_det=max(max_hands, 1),
                                device=0, verbose=False)[0]
         self.last_speed_ms = r.speed
         if len(r.boxes) == 0:
-            return None
-        i = int(r.boxes.conf.argmax())
-        kp = r.keypoints
-        return Hand(
-            xy=kp.xy[i].cpu().numpy().astype(np.float32),
-            conf=kp.conf[i].cpu().numpy().astype(np.float32),
-            box=r.boxes.xyxy[i].cpu().numpy(),
-            score=float(r.boxes.conf[i]),
-        )
+            return []
+        xy = r.keypoints.xy.cpu().numpy().astype(np.float32)
+        kc = r.keypoints.conf.cpu().numpy().astype(np.float32)
+        boxes = r.boxes.xyxy.cpu().numpy()
+        scores = r.boxes.conf.cpu().numpy()
+        return [Hand(xy=xy[i], conf=kc[i], box=boxes[i], score=float(scores[i]))
+                for i in np.argsort(-scores)[:max_hands]]
+
+    def detect(self, bgr: np.ndarray) -> Hand | None:
+        """Most confident hand in a BGR image, or None."""
+        hands = self.detect_all(bgr, max_hands=1)
+        return hands[0] if hands else None
 
 
 def draw_hand(img: np.ndarray, hand: Hand, kp_conf_min: float = 0.3, label: bool = True):
