@@ -81,6 +81,7 @@ class ManipulationTask:
             return
         if self.pause_until:
             self.pause_until = None
+            it.grabbed = None       # a cube grabbed during the pause must not jump when it is reset
             self._new_trial(t)
             return
         for kind, _ in events:

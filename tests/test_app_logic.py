@@ -35,3 +35,22 @@ def test_manipulation_timeout_counts_as_failure():
     for i in range(100):                       # hand never shows up
         task.on_frame(i / 30, it, it.update(False, False, None))
     assert task.done and task.results()["successes"] == 0
+
+
+def test_cube_grabbed_during_pause_is_dropped_at_next_trial():
+    task = ManipulationTask(trials=2, time_limit=1.0, seed=0)
+    it = Interaction(task.objects, Bounds(), place_tol=PLACE_TOL)
+    task.reset(0.0)
+    t = 0.0
+    while task.trial == 0:                     # let trial 1 time out
+        task.on_frame(t, it, it.update(False, False, None))
+        t += 1 / 30
+    p = task.cube.pos.copy()
+    it.update(True, False, p)                  # grab during the pause
+    it.update(True, True, p)
+    assert it.grabbed is task.cube
+    while task.pause_until:
+        t += 1 / 30
+        task.on_frame(t, it, it.update(True, True, p))
+    assert it.grabbed is None
+    np.testing.assert_allclose(task.cube.pos, ManipulationTask.START)
