@@ -117,11 +117,27 @@ def draw_hand(img: np.ndarray, hand: Hand, kp_conf_min: float = 0.3, label: bool
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1, cv2.LINE_AA)
 
 
-def export_engine():
-    """Build the FP16 TensorRT engine next to best.pt (needs tensorrt, onnx, onnxslim)."""
+def export_engine(weights: Path = MODEL_DIR / "best.pt", imgsz=ENGINE_IMGSZ, name: str = "best.engine"):
+    """Build a FP16 TensorRT engine `name` next to `weights` (needs tensorrt, onnx, onnxslim).
+
+    Ultralytics names the engine after the weights file, so for any other
+    name the weights are exported from a temporary copy named like the target
+    (otherwise exporting best.pt at another size would overwrite best.engine).
+    """
+    import shutil
     from ultralytics import YOLO
-    out = YOLO(str(MODEL_DIR / "best.pt")).export(format="engine", imgsz=ENGINE_IMGSZ, half=True,
-                                                  device=0, workspace=2, simplify=True)
+    weights = Path(weights)
+    src = weights.with_name(Path(name).stem + ".pt")
+    tmp = src != weights
+    if tmp:
+        shutil.copy(weights, src)
+    try:
+        out = YOLO(str(src)).export(format="engine", imgsz=imgsz, half=True, device=0, workspace=2,
+                                    simplify=True)
+    finally:
+        if tmp:
+            src.unlink(missing_ok=True)
+            src.with_suffix(".onnx").unlink(missing_ok=True)
     print("Engine written to", out)
 
 
@@ -129,8 +145,10 @@ if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--export", action="store_true", help="build the TensorRT engine")
+    ap.add_argument("--weights", type=Path, default=MODEL_DIR / "best.pt",
+                    help="weights to export (engine is written next to them as best.engine)")
     a = ap.parse_args()
     if a.export:
-        export_engine()
+        export_engine(a.weights)
     else:
         ap.print_help()

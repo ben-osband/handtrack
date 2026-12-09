@@ -7,7 +7,8 @@ Orbbec Gemini 2 RGB-D camera (ECE 1895).
 |---|---|
 | `camera.py` | `RGBDCamera`: 640x480 RGB + depth at 30 fps, hardware depth-to-color alignment |
 | `req1_acquisition.py` | Requirement 1 test: acquisition FPS and dropped frames → `results/` |
-| `train_hand_pose.py` | Fine-tunes `yolov8n-pose` for 21 hand keypoints |
+| `train_hand_pose.py` | Fine-tunes `yolov8n-pose` for 21 hand keypoints (`--v2`: with FreiHAND, see below) |
+| `prepare_freihand.py` | Converts FreiHAND to YOLO pose format and writes `datasets/hand-v2.yaml` |
 | `models/hand_v8n/` | Trained model (`weights/best.pt`) and training curves |
 | `hand_pose.py` | `HandPoseModel`: most confident hand's 21 keypoints; skeleton drawing; `--export` builds the TensorRT engine |
 | `req2_keypoints.py` | Requirement 2 test: live skeleton + 60 s frame-rate log → `results/` |
@@ -132,3 +133,24 @@ and `tail -f train_*.log`. If it stops early, rerun with
 |---|---|---|---|---|
 | Box | 0.979 | 0.983 | 0.987 | 0.893 |
 | Pose | 0.936 | 0.903 | 0.912 | 0.765 |
+
+### Model v2: adding FreiHAND (Dec 2026)
+
+The first model places curled fingers as if they were straight: its dataset
+is mostly open palms, sideways hands and thumbs up/down. v2 adds FreiHAND
+([project page](https://lmb.informatik.uni-freiburg.de/projects/freihand/);
+research use only), with many articulated poses (grasps, pinches, curled
+fingers), and trains with stronger scale augmentation so that small hands
+like those in the 640x480 camera frame keep their finger detail.
+
+On the CRC login node, in `~/workspace/handtrack` with the env active:
+
+```bash
+wget -c https://lmb.informatik.uni-freiburg.de/data/freihand/FreiHAND_pub_v2.zip -P datasets/
+python prepare_freihand.py --zip datasets/FreiHAND_pub_v2.zip --out datasets --check 12
+```
+
+Then submit `train_v2.sbatch`: the same as `train.sbatch` above, but with
+`--job-name=hand-v2`, `--time=08:00:00`, `--output=train_v2_%j.log` and
+`python train_hand_pose.py --v2 --batch 64 --workers 8`. The result is in
+`runs/pose/hand_v2/`; copy it to `models/hand_v2/` on the Jetson.
