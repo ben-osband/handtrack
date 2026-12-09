@@ -13,6 +13,9 @@ Orbbec Gemini 2 RGB-D camera (ECE 1895).
 | `req2_keypoints.py` | Requirement 2 test: live skeleton + 60 s frame-rate log → `results/` |
 | `geometry.py` | Keypoint → 3D (mm): robust "foreground" depth window, deprojection, palm-depth fallback |
 | `req3_depth_accuracy.py` | Requirement 3 test: live landmark XYZ; measured vs tape-measured Z → `results/` (JSON + plot) |
+| `filtering.py` | Exponential (EMA) filter from the proposal, optional dead zone; One-Euro alternative |
+| `tracker.py` | `HandTracker`: frame → keypoints → 3D → filter → `HandState` (palm centre, pinch point) |
+| `req4_stationary.py` | Requirement 4 test: 10 s stationary hand, peak-to-peak XYZ, offline alpha sweep → `results/` |
 | `viz.py` | Shared OpenCV text-panel helper |
 | `tests/` | Unit tests (`python -m pytest`), no camera needed |
 
