@@ -15,7 +15,11 @@ deeper into the scene (--invert-z flips this).
 Keys (setup only; the task itself is hand-only):
   C    recentre: the current palm position becomes the workspace centre
   R    restart the task
-  ESC  quit (results are saved)
+  ESC  quit
+
+The app stays open after the task is finished (ESC to quit; --sim quits by
+itself). Results are saved when a task is finished, and on quit if the task in
+progress was not saved yet.
 
 --sim runs without the camera: a scripted virtual hand performs the task,
 which tests the application logic and rendering on their own.
@@ -130,7 +134,7 @@ class ManipulationTask:
         """(text, subtext, big) or None."""
         if self.done:
             ok = sum(r["success"] for r in self.records)
-            return f"{ok} of {self.trials} trials successful", None, True
+            return f"{ok} of {self.trials} trials successful", "R to run again, Esc to quit", True
         return (self.msg, None, False) if self.pause_until else None
 
     def results(self):
@@ -198,7 +202,8 @@ class AssemblyTask:
     def banner(self, t):
         """(text, subtext, big) or None."""
         if self.done:
-            return "Structure complete!", f"{self.t_done - self.t_first_move:.1f} seconds", True
+            return ("Structure complete!", f"{self.t_done - self.t_first_move:.1f} seconds   ·   "
+                    "R to play again, Esc to quit", True)
         if self.t_first_move is None:      # the clock waits for this first grab
             return "Pinch a cube to grab it and start the clock", None, False
         return None
@@ -383,7 +388,8 @@ def main():
         args.screenshots.mkdir(parents=True, exist_ok=True)
     next_shot, n_shot = 0.0, 0
     frame_times = []
-    done_at = None
+    done_at = None                  # --sim only: quit a few seconds after finishing
+    saved = False                   # results of the current task already written
     fps, fps_shown_at = 0, 0.0
     log_events = []
     last_seq, st = 0, None
@@ -396,6 +402,7 @@ def main():
                     raise KeyboardInterrupt
                 if k == glfw.KEY_R:
                     task.reset(now)
+                    saved = False
                     it.grabbed = it.hovered = None
                 if k == glfw.KEY_C and st is not None and st.tracking:
                     mapping.recenter(st.palm)
@@ -442,7 +449,10 @@ def main():
                 next_shot = now - t0 + 2.0
             glfw.swap_buffers(ren.win)
 
-            if task.done and done_at is None:
+            if task.done and not saved:
+                save_results(args, task, it, frame_times, seqs, log_events)
+                saved = True
+            if args.sim and task.done and done_at is None:
                 done_at = now
             if done_at is not None and now - done_at > 4.0:
                 break
@@ -457,6 +467,12 @@ def main():
             cam.stop()
         ren.close()
 
+    if not saved:
+        save_results(args, task, it, frame_times, seqs, log_events)
+
+
+def save_results(args, task, it: Interaction, frame_times, seqs, log_events):
+    """Write results/<req>_<time>.json for the session so far and print a summary."""
     ft = np.array(frame_times)
     res = {"timestamp": datetime.now().isoformat(timespec="seconds"), "sim": args.sim, "rotation": args.rotation,
            "invert_z": args.invert_z, "ema_alpha": args.alpha,
