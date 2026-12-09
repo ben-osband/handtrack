@@ -48,7 +48,7 @@ def main():
     argv = sys.argv[1:]
     app_args = argv[argv.index("--") + 1:] if "--" in argv else ["--max-seconds", "30"]
 
-    weights = ROOT / "models" / "hand_v8n" / "weights"
+    weights = ROOT / "models" / "hand_v2" / "weights"   # same as hand_pose.MODEL_DIR (not imported: audit must start first)
     files = {"best.engine": (weights / "best.engine").exists(), "best.pt": (weights / "best.pt").exists()}
     online = network_reachable()
     ifaces = sorted(os.listdir("/sys/class/net"))

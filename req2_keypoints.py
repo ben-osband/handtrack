@@ -15,7 +15,7 @@ Results are printed and saved as JSON in results/.
 Usage:
   python req2_keypoints.py                    # 60 s with live view
   python req2_keypoints.py --no-display
-  python req2_keypoints.py --weights models/hand_v8n/weights/best.pt   # PyTorch instead of TensorRT
+  python req2_keypoints.py --weights models/hand_v8n/weights/best.pt   # the v1 model, for comparison
 """
 
 import argparse

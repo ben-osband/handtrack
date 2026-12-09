@@ -3,7 +3,7 @@
 Wraps the fine-tuned YOLOv8n-pose model (21 hand keypoints) and keeps only
 the most confident hand, since the system supports one hand at a time.
 
-The TensorRT engine (models/hand_v8n/weights/best.engine) is used when it
+The TensorRT engine (models/hand_v2/weights/best.engine) is used when it
 exists: on the Orin Nano it runs at ~66 FPS vs ~38 FPS for the PyTorch
 weights. The engine is specific to this Jetson + TensorRT version, so it is
 not committed; build it once with:
@@ -30,7 +30,7 @@ import numpy as np
 # download checks. Set before ultralytics is first imported.
 os.environ.setdefault("YOLO_OFFLINE", "1")
 
-MODEL_DIR = Path(__file__).parent / "models" / "hand_v8n" / "weights"
+MODEL_DIR = Path(__file__).parent / "models" / "hand_v2" / "weights"
 ENGINE_IMGSZ = (480, 640)   # (h, w): camera resolution, so no letterbox padding is wasted
 
 # Landmarks named in the proposal

@@ -1,0 +1,11 @@
+{
+  "model": "yolov8n-pose.pt",
+  "data": "/ihome/ageorge/bro46/workspace/handtrack/datasets/hand-v2.yaml",
+  "epochs_run": 50,
+  "batch": 64,
+  "imgsz": 640,
+  "workers": 8,
+  "wall_time_s": 12060,
+  "wall_time_per_epoch_min": 4.0,
+  "best_weights": "/ihome/ageorge/bro46/workspace/handtrack/runs/pose/hand_v2/weights/best.pt"
+}
