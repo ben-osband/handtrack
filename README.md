@@ -162,7 +162,23 @@ python prepare_hagrid.py --out datasets
 
 Each script rewrites `datasets/hand-v2.yaml` to list every dataset present.
 
-Then submit `train_v2.sbatch`: the same as `train.sbatch` above, but with
-`--job-name=hand-v2`, `--time=12:00:00`, `--output=train_v2_%j.log` and
-`python train_hand_pose.py --v2 --batch 64 --workers 8`. The result is in
-`runs/pose/hand_v2/`; copy it to `models/hand_v2/` on the Jetson.
+Then submit `train_v2.sbatch` (in the repo):
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=hand-v2
+#SBATCH --cluster=gpu
+#SBATCH --partition=a100,l40s      # whichever frees up first
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=12:00:00            # ~115k images x 50 epochs, est. 4-6 h
+#SBATCH --output=train_v2_%j.log
+
+cd ~/workspace/handtrack
+source ~/miniconda3/bin/activate handtrack
+python train_hand_pose.py --v2 --batch 64 --workers 8
+```
+
+If it stops early, rerun with `python train_hand_pose.py --v2 --resume`.
+The result is in `runs/pose/hand_v2/`; copy it to `models/hand_v2/` on the Jetson.
