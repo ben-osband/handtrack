@@ -9,6 +9,8 @@ Orbbec Gemini 2 RGB-D camera (ECE 1895).
 | `req1_acquisition.py` | Requirement 1 test: acquisition FPS and dropped frames → `results/` |
 | `train_hand_pose.py` | Fine-tunes `yolov8n-pose` for 21 hand keypoints |
 | `models/hand_v8n/` | Trained model (`weights/best.pt`) and training curves |
+| `hand_pose.py` | `HandPoseModel`: most confident hand's 21 keypoints; skeleton drawing; `--export` builds the TensorRT engine |
+| `req2_keypoints.py` | Requirement 2 test: live skeleton + 60 s frame-rate log → `results/` |
 
 ## Jetson setup
 
@@ -22,6 +24,23 @@ pip install torch==2.8.0 torchvision==0.23.0 --index-url https://pypi.jetson-ai-
 pip install "numpy<2" "opencv-python==4.11.0.86" ultralytics
 # plus pyorbbecsdk (Orbbec Python SDK)
 ```
+
+**TensorRT.** JetPack's TensorRT is installed for the system Python 3.10,
+which matches the conda env, so it is linked in rather than reinstalled.
+`onnx`/`onnxslim` are needed for the export; the `numpy<2` constraint stops
+pip from upgrading NumPy underneath PyTorch.
+
+```bash
+SP=$(python -c "import site; print(site.getsitepackages()[0])")
+for d in tensorrt tensorrt-10.3.0.dist-info tensorrt_dispatch tensorrt_lean; do
+  ln -sfn /usr/lib/python3.10/dist-packages/$d $SP/$d
+done
+echo "numpy<2" > /tmp/np.txt && pip install -c /tmp/np.txt onnx onnxslim
+python hand_pose.py --export     # ~8 min; writes models/hand_v8n/weights/best.engine
+```
+
+The engine is tied to this Jetson's TensorRT version, so it is not committed.
+Everything falls back to `best.pt` when the engine is missing.
 
 ## Training the hand-pose model (Pitt CRC)
 

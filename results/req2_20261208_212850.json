@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-08T21:28:50",
+  "weights": "models/hand_v8n/weights/best.pt",
+  "tensorrt": false,
+  "gpu": "Orin",
+  "display": false,
+  "duration_s": 20.0,
+  "frames": 600,
+  "avg_fps": 29.95,
+  "dropped_camera_frames": 0,
+  "hand_detected_frac": 0.59,
+  "mean_score_when_detected": 0.645,
+  "model_ms_mean": 27.86,
+  "model_ms_p95": 28.85,
+  "inference_ms_mean": 23.43,
+  "model_only_fps": 35.9,
+  "loop_ms_mean": 33.36,
+  "requirement_fps_min": 15,
+  "pass_fps": true
+}
