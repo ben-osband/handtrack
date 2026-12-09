@@ -16,7 +16,7 @@ import numpy as np
 
 from camera import Intrinsics, RGBDFrame
 from filtering import make_filter
-from geometry import PALM, keypoints_to_3d
+from geometry import PALM, keypoints_to_3d, palm_frame
 from gestures import PinchDetector, pinch_distance
 from hand_pose import INDEX_TIP, KEY_LANDMARKS, THUMB_TIP, Hand, HandPoseModel
 
@@ -39,6 +39,11 @@ class HandState:
     def palm(self) -> np.ndarray:
         """Filtered palm centre (mean of wrist and index/middle/pinky MCP), mm."""
         return np.nanmean(self.filt[list(PALM)], axis=0) if self.tracking else np.full(3, np.nan)
+
+    @property
+    def palm_rotation(self) -> np.ndarray | None:
+        """Filtered palm orientation (3x3, camera frame), or None (optional rotation feature)."""
+        return palm_frame(self.filt) if self.tracking else None
 
     @property
     def pinch_point(self) -> np.ndarray:

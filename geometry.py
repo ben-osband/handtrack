@@ -105,3 +105,29 @@ def keypoints_to_3d(xy: np.ndarray, depth: np.ndarray, intr: Intrinsics, depth_s
     z[~keep] = np.nan
     measured &= keep
     return deproject(xy[:, 0], xy[:, 1], z, intr), measured
+
+
+def palm_frame(pts: np.ndarray) -> np.ndarray | None:
+    """Orientation of the palm as a rotation matrix (columns = axes, camera frame), or None.
+
+    Built from the 3D wrist and index/middle/pinky MCP joints (proposal,
+    "Optional hand orientation"):
+        across = pinky MCP -> index MCP
+        along  = wrist -> middle MCP
+        normal = across x along          (out of the palm)
+    then made orthonormal (along is re-derived so the three axes are exactly
+    perpendicular).
+    """
+    p = np.asarray(pts, float)
+    if not np.isfinite(p[[WRIST, INDEX_MCP, MIDDLE_MCP, PINKY_MCP]]).all():
+        return None
+    across = p[INDEX_MCP] - p[PINKY_MCP]
+    along = p[MIDDLE_MCP] - p[WRIST]
+    normal = np.cross(across, along)
+    n_a, n_n = np.linalg.norm(across), np.linalg.norm(normal)
+    if n_a < 1e-6 or n_n < 1e-6:
+        return None
+    x = across / n_a
+    z = normal / n_n
+    y = np.cross(z, x)
+    return np.column_stack([x, y, z])

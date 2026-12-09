@@ -127,7 +127,7 @@ class Renderer:
             self._shadow(it.cursor, 0.12)
         for o in objects:
             state = "grabbed" if it.grabbed is o else ("hover" if it.hovered is o else "")
-            self._cube(o.pos, o.size, o.color, state, o.placed)
+            self._cube(o.pos, o.size, o.color, state, o.placed, o.rot)
         if it.cursor is not None:
             self._cursor(it.cursor, it.state)
 
@@ -174,10 +174,14 @@ class Renderer:
         glEnd()
         glDepthMask(GL_TRUE)
 
-    def _cube(self, p, size, color, state, placed):
+    def _cube(self, p, size, color, state, placed, rot=None):
         h = size / 2
         glPushMatrix()
         glTranslatef(*p)
+        if rot is not None:
+            m = np.eye(4)
+            m[:3, :3] = rot
+            glMultMatrixd(m.T.ravel())          # OpenGL expects column-major
         glScalef(h, h, h)
         glEnable(GL_LIGHTING)
         c = np.array(color) * (0.75 if placed else 1.0)

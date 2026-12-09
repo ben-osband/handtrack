@@ -332,6 +332,8 @@ def main():
     ap.add_argument("--alpha", type=float, default=0.4, help="EMA filter alpha")
     ap.add_argument("--enter", type=float, default=None, help="pinch enter threshold, mm")
     ap.add_argument("--exit", type=float, default=None, help="pinch exit threshold, mm")
+    ap.add_argument("--rotation", action="store_true",
+                    help="optional feature: a grabbed cube also turns with the palm")
     ap.add_argument("--sim", action="store_true", help="no camera: scripted virtual hand")
     ap.add_argument("--screenshots", type=Path, default=None, help="save PNGs here (every 2 s + events)")
     ap.add_argument("--max-seconds", type=float, default=None, help="quit after this long")
@@ -341,7 +343,7 @@ def main():
     t0 = time.monotonic()
     task = TASKS[args.task](**({"trials": args.trials, "seed": args.seed} if args.task == "manipulation" else {}))
     bounds = Bounds()
-    it = Interaction(task.objects, bounds, place_tol=PLACE_TOL)
+    it = Interaction(task.objects, bounds, place_tol=PLACE_TOL, rotate=args.rotation)
     mapping = HandMapping(invert_z=args.invert_z)
 
     cam = vision = pilot = None
@@ -383,7 +385,7 @@ def main():
                 if k == glfw.KEY_C and st is not None and st.tracking:
                     mapping.recenter(st.palm)
 
-            cam_img = None
+            cam_img, hand_r = None, None
             if pilot is not None:
                 dt = (now - frame_times[-1]) if frame_times else 1 / 30
                 tracking, pinched, hand_w = pilot.step(min(dt, 0.1))
@@ -403,11 +405,13 @@ def main():
                 now = time.monotonic()
                 tracking, pinched = st.tracking, st.pinched
                 hand_w = mapping.to_world(st.palm) if st.tracking else None
+                r = st.palm_rotation if args.rotation else None
+                hand_r = mapping.rotation_to_world(r) if r is not None else None
                 if st.hand is not None:
                     draw_hand(cam_img, st.hand, label=False)
                 cam_img = cv2.flip(cam_img, 1)          # mirror, so the inset moves like the scene
 
-            events = it.update(tracking, pinched, hand_w)
+            events = it.update(tracking, pinched, hand_w, hand_r)
             task.on_frame(now, it, events)
             for e in events:
                 log_events.append({"t": round(now - t0, 2), "event": e[0], "object": e[1]})
@@ -438,7 +442,7 @@ def main():
         ren.close()
 
     ft = np.array(frame_times)
-    res = {"timestamp": datetime.now().isoformat(timespec="seconds"), "sim": args.sim,
+    res = {"timestamp": datetime.now().isoformat(timespec="seconds"), "sim": args.sim, "rotation": args.rotation,
            "invert_z": args.invert_z, "ema_alpha": args.alpha,
            "avg_fps": round((len(ft) - 1) / (ft[-1] - ft[0]), 1) if len(ft) > 1 else None,
            "duration_s": round(float(ft[-1] - ft[0]), 1) if len(ft) > 1 else 0,

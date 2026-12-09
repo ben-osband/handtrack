@@ -51,6 +51,16 @@ class HandMapping:
         sz = -1.0 if self.invert_z else 1.0
         return self.center_world + np.array([-d[0], -d[1], sz * d[2]])
 
+    @property
+    def axes(self) -> np.ndarray:
+        """Linear part of the camera -> world map (a diagonal of +-1 per axis)."""
+        return np.diag([-1.0, -1.0, -1.0 if self.invert_z else 1.0])
+
+    def rotation_to_world(self, r_cam: np.ndarray) -> np.ndarray:
+        """Express a rotation measured in the camera frame in the world frame."""
+        m = self.axes
+        return m @ r_cam @ m
+
     def recenter(self, palm_mm: np.ndarray):
         """Make the current palm position map to the centre of the workspace."""
         self.center_mm = np.asarray(palm_mm, float).copy()
@@ -64,6 +74,7 @@ class Obj:
     size: float = 0.25
     target: np.ndarray | None = None
     placed: bool = False
+    rot: np.ndarray = field(default_factory=lambda: np.eye(3))   # orientation (optional rotation feature)
 
     def target_error(self) -> np.ndarray | None:
         return None if self.target is None else self.pos - self.target
@@ -81,7 +92,8 @@ class Bounds:
 
 class Interaction:
     def __init__(self, objects: list[Obj], bounds: Bounds | None = None, grab_radius: float = 0.3,
-                 z_weight: float = 0.6, place_tol: float = 0.12, hover_grace: int = 5):
+                 z_weight: float = 0.6, place_tol: float = 0.12, hover_grace: int = 5,
+                 rotate: bool = False):
         """grab_radius: cursor-object distance to hover (world units). z_weight < 1 makes the
         hover region longer in depth, the axis hardest to judge on a 2D screen.
         place_tol: max |error| on each axis for a release to count as placed.
@@ -93,6 +105,7 @@ class Interaction:
         self.z_weight = z_weight
         self.place_tol = place_tol
         self.hover_grace = hover_grace
+        self.rotate = rotate
 
         self.state = NO_HAND
         self.cursor: np.ndarray | None = None
@@ -102,6 +115,8 @@ class Interaction:
         self._was_pinched = False
         self._grab_hand0 = None
         self._grab_obj0 = None
+        self._grab_rot_hand0 = None
+        self._grab_rot_obj0 = None
         self.counts = {"grabs": 0, "releases": 0, "placements": 0}
 
     # ------------------------------------------------------------------ helpers
@@ -124,6 +139,7 @@ class Interaction:
         err = o.target_error()
         if err is not None and np.all(np.abs(err) <= self.place_tol):
             o.pos = o.target.copy()
+            o.rot = np.eye(3)                    # placement snaps orientation too
             o.placed = True
             self.counts["placements"] += 1
             events.append(("place", o.name))
@@ -131,8 +147,11 @@ class Interaction:
                 events.append(("complete", None))
 
     # --------------------------------------------------------------------- step
-    def update(self, tracking: bool, pinched: bool, hand_world: np.ndarray | None) -> list[tuple]:
-        """Advance one frame. Returns events: ("grab"|"release"|"place", name), ("complete", None)."""
+    def update(self, tracking: bool, pinched: bool, hand_world: np.ndarray | None,
+               hand_rot: np.ndarray | None = None) -> list[tuple]:
+        """Advance one frame. Returns events: ("grab"|"release"|"place", name), ("complete", None).
+
+        hand_rot: palm orientation in the world frame (3x3), used only when rotate=True."""
         events = []
         if not tracking or hand_world is None or not np.isfinite(hand_world).all():
             if self.grabbed is not None:
@@ -149,6 +168,10 @@ class Interaction:
             if pinched:
                 o = self.grabbed
                 o.pos = self.bounds.clamp(self._grab_obj0 + (hand_world - self._grab_hand0), o.size / 2)
+                if self.rotate and hand_rot is not None:
+                    if self._grab_rot_hand0 is None:      # orientation became available mid-grab
+                        self._grab_rot_hand0, self._grab_rot_obj0 = hand_rot, o.rot.copy()
+                    o.rot = hand_rot @ self._grab_rot_hand0.T @ self._grab_rot_obj0
                 self.state = GRABBED
                 return events
             self._release(events)
@@ -165,6 +188,8 @@ class Interaction:
             self.grabbed = self.hovered
             self._grab_hand0 = np.asarray(hand_world, float).copy()
             self._grab_obj0 = self.grabbed.pos.copy()
+            self._grab_rot_hand0 = hand_rot if self.rotate else None
+            self._grab_rot_obj0 = self.grabbed.rot.copy()
             self.counts["grabs"] += 1
             events.append(("grab", self.grabbed.name))
             self.state = GRABBED
