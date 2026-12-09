@@ -19,11 +19,16 @@ Keypoint order (MediaPipe convention, same as the training data):
   17-20 pinky  (mcp, pip, dip, tip)
 """
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+# Standalone operation (Requirement 8): no Ultralytics analytics, update or
+# download checks. Set before ultralytics is first imported.
+os.environ.setdefault("YOLO_OFFLINE", "1")
 
 MODEL_DIR = Path(__file__).parent / "models" / "hand_v8n" / "weights"
 ENGINE_IMGSZ = (480, 640)   # (h, w): camera resolution, so no letterbox padding is wasted

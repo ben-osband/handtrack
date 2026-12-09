@@ -42,9 +42,19 @@ class Renderer:
         monitor = None
         if fullscreen:
             monitor = glfw.get_primary_monitor()
-            mode = glfw.get_video_mode(monitor)
-            width, height = mode.size.width, mode.size.height
+            if monitor:
+                mode = glfw.get_video_mode(monitor)
+                width, height = mode.size.width, mode.size.height
+            else:
+                # X is running but reports no connected monitor (e.g. a DisplayPort screen
+                # that is asleep): GLFW cannot go fullscreen, so cover the screen instead.
+                monitor = None
+                width, height = _x_screen_size() or (width, height)
+                glfw.window_hint(glfw.DECORATED, glfw.FALSE)
+                print(f"No monitor reported by X; using a borderless {width}x{height} window")
         self.win = glfw.create_window(width, height, title, monitor, None)
+        if self.win and fullscreen and monitor is None:
+            glfw.set_window_pos(self.win, 0, 0)
         if not self.win:
             glfw.terminate()
             raise RuntimeError("Could not create window")
@@ -252,3 +262,15 @@ def _text_image(text: str, scale=1.2, thickness=3) -> np.ndarray:
     img[..., 3] = 170
     cv2.putText(img, text, (20, th + 15), font, scale, (255, 255, 255, 255), thickness, cv2.LINE_AA)
     return img
+
+
+def _x_screen_size() -> tuple[int, int] | None:
+    """Size of the X screen from xdpyinfo, or None."""
+    import re
+    import subprocess
+    try:
+        out = subprocess.run(["xdpyinfo"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r"dimensions:\s+(\d+)x(\d+) pixels", out)
+    return (int(m.group(1)), int(m.group(2))) if m else None

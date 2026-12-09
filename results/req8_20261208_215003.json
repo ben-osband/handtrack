@@ -1,0 +1,29 @@
+{
+  "timestamp": "2026-12-08T21:50:03",
+  "model_files": {
+    "best.engine": true,
+    "best.pt": true
+  },
+  "network_reachable": false,
+  "network_interfaces": [
+    "can0",
+    "docker0",
+    "enP8p1s0",
+    "l4tbr0",
+    "lo",
+    "tailscale0",
+    "usb0",
+    "usb1",
+    "wlP1p1s0"
+  ],
+  "app_args": [
+    "--max-seconds",
+    "20"
+  ],
+  "app_ran_ok": true,
+  "app_error": null,
+  "app_seconds": 20.7,
+  "python_network_attempts": 0,
+  "network_events": [],
+  "pass": true
+}

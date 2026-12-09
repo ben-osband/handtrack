@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Hand Tracking Demo
+Comment=3D hand interaction demo (Orbbec Gemini 2 + Jetson)
+Exec=/home/bosband/workspace/handtrack/run_demo.sh
+Path=/home/bosband/workspace/handtrack
+Terminal=false
+Icon=applications-games
+Categories=Education;

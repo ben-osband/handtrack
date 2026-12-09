@@ -21,6 +21,9 @@ Orbbec Gemini 2 RGB-D camera (ECE 1895).
 | `interaction.py` | Hand → world mapping, grab/move/release state machine, placement on targets (no graphics) |
 | `renderer.py` | OpenGL scene (PyOpenGL + GLFW): cubes, targets, shadows/drop lines for depth, side panel |
 | `app.py` | The application. Default = Requirement 7 three-cube assembly demo; `--task manipulation` = Requirement 6 test (repeated grab → move X/Y/Z → place trials); `--sim` runs a scripted hand without the camera |
+| `run_demo.sh` | Standalone launcher (Requirement 8): fullscreen demo, offline, screen kept on |
+| `req8_standalone_check.py` | Requirement 8 pre-check: local files, and logs any network attempt while the app runs |
+| `deploy/handtrack-demo.desktop` | Desktop icon for `run_demo.sh` (no terminal needed) |
 | `viz.py` | Shared OpenCV text-panel helper |
 | `tests/` | Unit tests (`python -m pytest`), no camera needed |
 
@@ -53,6 +56,25 @@ python hand_pose.py --export     # ~8 min; writes models/hand_v8n/weights/best.e
 
 The engine is tied to this Jetson's TensorRT version, so it is not committed.
 Everything falls back to `best.pt` when the engine is missing.
+
+## Standalone demo (no network, no development computer)
+
+```bash
+./run_demo.sh                    # assembly demo, fullscreen; ESC quits
+./run_demo.sh --task manipulation
+cp deploy/handtrack-demo.desktop ~/Desktop/ && chmod +x ~/Desktop/handtrack-demo.desktop   # optional icon
+```
+
+`hand_pose.py` sets `YOLO_OFFLINE=1`, so Ultralytics makes no analytics,
+update or download requests. To check that the app makes no network calls,
+and works with no network at all (no sudo needed):
+
+```bash
+unshare -rn python req8_standalone_check.py -- --max-seconds 30
+```
+
+For the steadiest 30 FPS, run `sudo jetson_clocks` once per boot (the Jetson
+otherwise scales its GPU clock down between frames).
 
 ## Training the hand-pose model (Pitt CRC)
 
