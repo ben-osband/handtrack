@@ -134,23 +134,35 @@ and `tail -f train_*.log`. If it stops early, rerun with
 | Box | 0.979 | 0.983 | 0.987 | 0.893 |
 | Pose | 0.936 | 0.903 | 0.912 | 0.765 |
 
-### Model v2: adding FreiHAND (Dec 2026)
+### Model v2: adding FreiHAND and HaGRID (Dec 2026)
 
 The first model places curled fingers as if they were straight: its dataset
-is mostly open palms, sideways hands and thumbs up/down. v2 adds FreiHAND
-([project page](https://lmb.informatik.uni-freiburg.de/projects/freihand/);
-research use only), with many articulated poses (grasps, pinches, curled
-fingers), and trains with stronger scale augmentation so that small hands
-like those in the 640x480 camera frame keep their finger detail.
+is mostly open palms, sideways hands and thumbs up/down. v2 adds two datasets
+with many articulated poses (grasps, pinches, curled fingers):
 
-On the CRC login node, in `~/workspace/handtrack` with the env active:
+- **FreiHAND** ([project page](https://lmb.informatik.uni-freiburg.de/projects/freihand/);
+  research use only): 32,560 close-up hand poses, two background versions used.
+- **HaGRIDv2** ([GitHub](https://github.com/hukenovs/hagrid); CC BY-SA 4.0):
+  webcam-style frames of 34 gestures, hands at the same size as in our camera
+  frame. `prepare_hagrid.py` streams only the images it needs (1,000 train +
+  60 val per gesture by default) out of the 128 GB 512 px zip with HTTP range
+  requests, so nothing large is downloaded. It resumes if interrupted.
+
+v2 also trains with stronger scale augmentation so that small hands keep their
+finger detail.
+
+On the CRC login node, in `~/workspace/handtrack` with the env active
+(inside `tmux`, as HaGRID takes 30+ minutes):
 
 ```bash
 wget -c https://lmb.informatik.uni-freiburg.de/data/freihand/FreiHAND_pub_v2.zip -P datasets/
 python prepare_freihand.py --zip datasets/FreiHAND_pub_v2.zip --out datasets --check 12
+python prepare_hagrid.py --out datasets
 ```
 
+Each script rewrites `datasets/hand-v2.yaml` to list every dataset present.
+
 Then submit `train_v2.sbatch`: the same as `train.sbatch` above, but with
-`--job-name=hand-v2`, `--time=08:00:00`, `--output=train_v2_%j.log` and
+`--job-name=hand-v2`, `--time=12:00:00`, `--output=train_v2_%j.log` and
 `python train_hand_pose.py --v2 --batch 64 --workers 8`. The result is in
 `runs/pose/hand_v2/`; copy it to `models/hand_v2/` on the Jetson.

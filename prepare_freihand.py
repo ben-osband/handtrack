@@ -25,7 +25,7 @@ Conversion:
 Images are read straight from the zip (no extract step). Output:
   <out>/freihand/images/{train,val}/fh_XXXXXXXX.jpg
   <out>/freihand/labels/{train,val}/fh_XXXXXXXX.txt
-  <out>/hand-v2.yaml   hand-keypoints + freihand, absolute paths
+  <out>/hand-v2.yaml   every prepared dataset (hand-keypoints, freihand, hagrid)
 
 Usage (CRC login node; the datasets dir is the Ultralytics datasets_dir):
   wget https://lmb.informatik.uni-freiburg.de/data/freihand/FreiHAND_pub_v2.zip -P ~/scratch
@@ -108,28 +108,30 @@ def main():
                 print(f"  {j}/{len(names)}")
     print("FreiHAND converted:", counts)
 
-    hk = out / "hand-keypoints"
-    if not (hk / "images" / "train").exists():
-        print(f"WARNING: {hk} not found; hand-v2.yaml will still point to it")
-    yaml = f"""# hand-v2: Ultralytics hand-keypoints + FreiHAND (written by prepare_freihand.py)
-path: {out}
-train:
-  - hand-keypoints/images/train
-  - freihand/images/train
-val:
-  - hand-keypoints/images/val
-  - freihand/images/val
-
-kpt_shape: [21, 3]
-flip_idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-names:
-  0: hand
-"""
-    (out / "hand-v2.yaml").write_text(yaml)
-    print("Wrote", out / "hand-v2.yaml")
+    write_dataset_yaml(out)
 
     if args.check:
         contact_sheet(root, args.check, out / "freihand_check.jpg")
+
+
+SOURCES = ["hand-keypoints", "freihand", "hagrid"]
+
+
+def write_dataset_yaml(out: Path) -> Path:
+    """Write <out>/hand-v2.yaml listing every prepared dataset (also called by prepare_hagrid.py)."""
+    present = [d for d in SOURCES if (out / d / "images" / "train").exists()]
+    if "hand-keypoints" not in present:
+        print(f"WARNING: {out / 'hand-keypoints'} not found (download it as for the first model)")
+    lst = lambda split: "".join(f"  - {d}/images/{split}\n" for d in present)
+    text = (f"# hand-v2: {' + '.join(present)} (written by prepare_freihand.py / prepare_hagrid.py)\n"
+            f"path: {out}\ntrain:\n{lst('train')}val:\n{lst('val')}\n"
+            "kpt_shape: [21, 3]\n"
+            "flip_idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]\n"
+            "names:\n  0: hand\n")
+    path = out / "hand-v2.yaml"
+    path.write_text(text)
+    print(f"Wrote {path}: {', '.join(present)}")
+    return path
 
 
 def contact_sheet(root: Path, n: int, path: Path):
