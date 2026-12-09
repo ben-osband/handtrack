@@ -34,11 +34,10 @@ import cv2
 import glfw
 import numpy as np
 
-from handtrack import RESULTS_DIR
-from handtrack.hand_pose import INDEX_TIP, THUMB_TIP, draw_hand     # light: the model itself loads lazily
+from handtrack import RESULTS_DIR, hud
+from handtrack.hand_pose import draw_hand     # light: the model itself loads lazily
 from handtrack.interaction import Bounds, HandMapping, Interaction, Obj
 from handtrack.renderer import Renderer
-from handtrack.viz import draw_panel
 
 RED, GREEN, BLUE = (0.9, 0.25, 0.2), (0.25, 0.8, 0.3), (0.25, 0.45, 0.95)
 PLACE_TOL = np.array([0.12, 0.12, 0.15])     # per-axis placement tolerance; depth is hardest
@@ -108,19 +107,31 @@ class ManipulationTask:
             else:
                 self.pause_until = t + 2.0
 
-    def hud(self, t, it: Interaction):
-        lines = [f"Task: grab the cube, place it in the target",
-                 f"Trial {min(self.trial + 1, self.trials)}/{self.trials}   "
-                 f"successes {sum(r['success'] for r in self.records)}"]
-        if not self.done and not self.pause_until:
-            lines.append(f"time {t - self.t_start:5.1f} / {self.time_limit:.0f} s")
-        return lines + axis_lines(self.cube)
+    # --- what the HUD shows
+    title, subtitle, list_title = "Move the cube", "Carry the red cube into its outline", "Trials"
+
+    def stats(self, t):
+        el = 0.0 if self.done or self.pause_until else t - self.t_start
+        return [("Trial", f"{min(self.trial + 1, self.trials)}/{self.trials}"),
+                ("Time", f"{el:4.1f}/{self.time_limit:.0f}s")]
+
+    def checklist(self):
+        items = []
+        for i in range(self.trials):
+            if i < len(self.records):
+                r = self.records[i]
+                items.append((None, f"Trial {i + 1}", f"{r['time_s']:.1f} s" if r["success"] else "timed out",
+                              "done" if r["success"] else "fail"))
+            else:
+                items.append((None, f"Trial {i + 1}", "", "active" if i == self.trial and not self.done else "todo"))
+        return items
 
     def banner(self, t):
+        """(text, subtext, big) or None."""
         if self.done:
             ok = sum(r["success"] for r in self.records)
-            return f"Done: {ok}/{self.trials} trials successful"
-        return self.msg if self.pause_until else None
+            return f"{ok} of {self.trials} trials successful", None, True
+        return (self.msg, None, False) if self.pause_until else None
 
     def results(self):
         ok = sum(r["success"] for r in self.records)
@@ -167,45 +178,41 @@ class AssemblyTask:
             elif kind == "release":
                 self.releases += 1
             elif kind == "place":
-                self.placed_at[name] = round(t - self.t_start, 2)
+                self.placed_at[name] = round(t - self.t_first_move, 2)
             elif kind == "complete":
                 self.done, self.t_done = True, t
 
-    def hud(self, t, it: Interaction):
-        n = sum(o.placed for o in self.objects)
-        el = (self.t_done or t) - self.t_start
-        lines = ["Task: put each cube in its outline", f"placed {n}/3    time {el:5.1f} s"]
-        lines += [f"  {o.name:6s} {'placed' if o.placed else '-'}" for o in self.objects]
-        return lines + (axis_lines(it.grabbed) if it.grabbed is not None else [])
+    # --- what the HUD shows
+    title, subtitle, list_title = "Build the structure", "Put each cube into its matching outline", "Cubes"
+
+    def stats(self, t):
+        # the clock starts at the first grab, so camera and model start-up do not count
+        el = (self.t_done or t) - self.t_first_move if self.t_first_move else 0.0
+        return [("Placed", f"{sum(o.placed for o in self.objects)}/{len(self.objects)}"), ("Time", f"{el:5.1f}s")]
+
+    def checklist(self):
+        return [(o.color, f"{o.name.capitalize()} cube",
+                 f"{self.placed_at[o.name]:.1f} s" if o.name in self.placed_at else "",
+                 "done" if o.placed else "active") for o in self.objects]
 
     def banner(self, t):
+        """(text, subtext, big) or None."""
         if self.done:
-            return f"Assembly complete in {self.t_done - self.t_start:.1f} s"
-        if t - self.t_start < 4 and self.t_first_move is None:
-            return "Pinch a cube to grab it"
+            return "Structure complete!", f"{self.t_done - self.t_first_move:.1f} seconds", True
+        if self.t_first_move is None:      # the clock waits for this first grab
+            return "Pinch a cube to grab it and start the clock", None, False
         return None
 
     def results(self):
         return {"task": self.name, "completed": self.done,
                 "targets_registered": sum(o.placed for o in self.objects), "targets_total": len(self.objects),
-                "total_time_s": round(self.t_done - self.t_start, 2) if self.done else None,
-                "time_from_first_grab_s": round(self.t_done - self.t_first_move, 2)
-                if self.done and self.t_first_move else None,
+                "total_time_s": round(self.t_done - self.t_first_move, 2) if self.done else None,  # from first grab
+                "time_from_task_start_s": round(self.t_done - self.t_start, 2) if self.done else None,
                 "placed_at_s": self.placed_at, "grabs": self.grabs, "releases": self.releases,
                 "releases_off_target": self.releases - len(self.placed_at)}
 
 
 TASKS = {"manipulation": ManipulationTask, "assembly": AssemblyTask}
-
-
-def axis_lines(o: Obj):
-    """Per-axis distance of an object to its target, with a check when within tolerance."""
-    if o.target is None or o.placed:
-        return []
-    e = o.target - o.pos
-    names = ("X right", "Y up", "Z out")
-    return ["to target:"] + [f"  {n:8s} {v:+5.2f} {'OK' if abs(v) <= tol else ''}"
-                             for n, v, tol in zip(names, e, PLACE_TOL)]
 
 
 # ------------------------------------------------------------------ autopilot
@@ -296,30 +303,36 @@ class VisionThread(threading.Thread):
         self.join(timeout=2)
 
 
-# ---------------------------------------------------------------------- panel
-def build_panel(w, h, cam_img, lines, fps):
-    panel = np.full((h, w, 3), (38, 31, 28), np.uint8)
-    y = 0
-    if cam_img is not None:
-        ch = int(w * cam_img.shape[0] / cam_img.shape[1])
-        panel[:ch] = cv2.resize(cam_img, (w, ch), interpolation=cv2.INTER_LINEAR)
-        y = ch
-    draw_panel(panel, [f"{fps:5.1f} FPS"] + lines, org=(0, y + 6), scale=0.6, alpha=0.0)
-    return panel
+# ------------------------------------------------------------------------ HUD
+TOP_BAR_H = 128
 
 
-def hand_lines(st, it: Interaction):
-    if st is None:
-        return []
-    if not st.tracking:
-        return ["", "hand: not detected"]
-    f = lambda p: " ".join(f"{v:6.0f}" for v in p) if np.isfinite(p).all() else "   ---"
-    return ["", "camera frame (mm):     X      Y      Z",
-            f"palm               {f(st.palm)}",
-            f"thumb tip          {f(st.filt[THUMB_TIP])}",
-            f"index tip          {f(st.filt[INDEX_TIP])}",
-            f"pinch {st.pinch_mm:5.0f} mm  {'PINCHED' if st.pinched else 'open'}",
-            f"state: {it.state}"]
+def build_overlays(ren: Renderer, task, it: Interaction, cam_img, fps: int, now: float):
+    """Everything drawn over the 3D scene, as (image, x, y_top) in window pixels."""
+    pw, W, H = ren.panel_w, ren.width, ren.height
+    vw = W - pw
+    out = []
+    ch = 0
+    if cam_img is not None:                      # camera view in the very top-left corner
+        cam = hud.camera_view(cam_img, pw)
+        out.append((cam, 0, 0))
+        ch = cam.shape[0]
+    held = it.grabbed.name if it.grabbed is not None else None
+    out.append((hud.side_panel(pw, H - ch, it.state, held, task.list_title, tuple(task.checklist()), fps), 0, ch))
+    out.append((hud.top_bar(vw, TOP_BAR_H, task.title, task.subtitle), pw, 0))
+    stats = hud.stats_box(TOP_BAR_H, tuple(task.stats(now)))
+    out.append((stats, W - stats.shape[1], 0))
+    b = task.banner(now)
+    o = it.grabbed
+    if b is not None:
+        text, sub, big = b
+        img = hud.banner(text, big, sub)
+        y = TOP_BAR_H + 40 if big else H - img.shape[0] - 40    # results card up high, clear of the scene
+        out.append((img, pw + (vw - img.shape[1]) // 2, y))
+    elif o is not None and o.target is not None and not o.placed:
+        img = hud.guide_card(o.name, o.color, o.target - o.pos, PLACE_TOL)
+        out.append((img, W - img.shape[1] - 32, H - img.shape[0] - 32))
+    return out
 
 
 # ----------------------------------------------------------------------- main
@@ -365,12 +378,13 @@ def main():
         vision = VisionThread(cam, tracker)
         vision.start()
 
-    ren = Renderer(*args.size, fullscreen=args.fullscreen, title=f"handtrack - {task.name}")
+    ren = Renderer(*args.size, fullscreen=args.fullscreen, title=f"handtrack - {task.name}", top_inset=TOP_BAR_H)
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
     next_shot, n_shot = 0.0, 0
     frame_times = []
     done_at = None
+    fps, fps_shown_at = 0, 0.0
     log_events = []
     last_seq, st = 0, None
     seqs = []
@@ -417,10 +431,11 @@ def main():
             for e in events:
                 log_events.append({"t": round(now - t0, 2), "event": e[0], "object": e[1]})
             frame_times.append(now)
-            fps = 30 / (frame_times[-1] - frame_times[-31]) if len(frame_times) > 31 else 0.0  # last 30 frames
+            if len(frame_times) > 31 and now >= fps_shown_at + 1.0:      # FPS over the last 30 frames,
+                fps = round(30 / (frame_times[-1] - frame_times[-31]))     # shown once a second
+                fps_shown_at = now
 
-            panel = build_panel(ren.panel_w, ren.height, cam_img, hand_lines(st, it) + [""] + task.hud(now, it), fps)
-            ren.draw(task.objects, it, bounds, panel, banner=task.banner(now), swap=False)
+            ren.draw(task.objects, it, bounds, build_overlays(ren, task, it, cam_img, fps, now), swap=False)
             if args.screenshots and (now - t0 >= next_shot or events):
                 cv2.imwrite(str(args.screenshots / f"{task.req}_{n_shot:04d}.png"), ren.screenshot())
                 n_shot += 1

@@ -40,7 +40,8 @@ run_demo.sh     standalone launcher (Requirement 8)
 | `gestures.py` | `PinchDetector`: thumb–index 3D distance with hysteresis (enter < 30 mm, exit > 50 mm) |
 | `tracker.py` | `HandTracker`: frame → keypoints → 3D → filter → pinch → `HandState` (palm centre, pinch point) |
 | `interaction.py` | Hand → scene mapping, grab/move/release state machine, placement on targets (no graphics) |
-| `renderer.py` | OpenGL scene (PyOpenGL + GLFW): cubes, targets, shadows and drop lines for depth, side panel |
+| `renderer.py` | OpenGL scene (PyOpenGL + GLFW): cubes, targets, shadows and drop lines for depth; blits the HUD overlays |
+| `hud.py` | The app's on-screen display (Pillow): side panel with camera view, hand status and checklist; task title and timer bar; guide meters while a cube is held; banners |
 | `app.py` | The application. Default: Requirement 7 three-cube assembly; `--task manipulation`: Requirement 6 trials; `--sim`: scripted hand, no camera; `--rotation`: turn a grabbed cube with the palm (optional feature) |
 | `viz.py` | Shared OpenCV text-panel helper |
 
