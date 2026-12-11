@@ -348,7 +348,11 @@ def main():
     ap.add_argument("--fullscreen", action="store_true")
     ap.add_argument("--size", type=int, nargs=2, default=[1600, 900], metavar=("W", "H"))
     ap.add_argument("--invert-z", action="store_true", help="hand toward camera = toward viewer")
+    ap.add_argument("--filter", choices=["ema", "one_euro"], default="ema",
+                    help="position smoothing: ema (proposal) or one_euro (less lag while moving)")
     ap.add_argument("--alpha", type=float, default=0.4, help="EMA filter alpha")
+    ap.add_argument("--min-cutoff", type=float, default=0.5, help="One-Euro: smoothing at rest (Hz; lower = steadier)")
+    ap.add_argument("--beta", type=float, default=0.01, help="One-Euro: speed response (higher = less lag while moving)")
     ap.add_argument("--enter", type=float, default=None, help="pinch enter threshold, mm")
     ap.add_argument("--exit", type=float, default=None, help="pinch exit threshold, mm")
     ap.add_argument("--rotation", action="store_true",
@@ -378,7 +382,7 @@ def main():
         cam = RGBDCamera()
         cam.start()
         pk = {k: v for k, v in (("enter_mm", args.enter), ("exit_mm", args.exit)) if v is not None}
-        tracker = HandTracker(cam.intrinsics, cam.depth_scale, model, "ema", {"alpha": args.alpha},
+        tracker = HandTracker(cam.intrinsics, cam.depth_scale, model, args.filter, filter_params(args),
                               pinch=PinchDetector(**pk))
         vision = VisionThread(cam, tracker)
         vision.start()
@@ -471,11 +475,15 @@ def main():
         save_results(args, task, it, frame_times, seqs, log_events)
 
 
+def filter_params(args) -> dict:
+    return {"alpha": args.alpha} if args.filter == "ema" else {"min_cutoff": args.min_cutoff, "beta": args.beta}
+
+
 def save_results(args, task, it: Interaction, frame_times, seqs, log_events):
     """Write results/<req>_<time>.json for the session so far and print a summary."""
     ft = np.array(frame_times)
     res = {"timestamp": datetime.now().isoformat(timespec="seconds"), "sim": args.sim, "rotation": args.rotation,
-           "invert_z": args.invert_z, "ema_alpha": args.alpha,
+           "invert_z": args.invert_z, "filter": args.filter, "filter_params": filter_params(args),
            "avg_fps": round((len(ft) - 1) / (ft[-1] - ft[0]), 1) if len(ft) > 1 else None,
            "duration_s": round(float(ft[-1] - ft[0]), 1) if len(ft) > 1 else 0,
            "frame_interval_ms_p95": round(float(np.percentile(np.diff(ft), 95) * 1e3), 1) if len(ft) > 2 else None,
