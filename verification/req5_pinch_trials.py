@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for `
 
 from handtrack import RESULTS_DIR  # noqa: E402
 from handtrack.camera import RGBDCamera
+from handtrack.filtering import add_filter_args, filter_from_args
 from handtrack.gestures import ENTER_MM, EXIT_MM, PinchDetector, run_detector
 from handtrack.hand_pose import INDEX_TIP, THUMB_TIP, HandPoseModel, draw_hand
 from handtrack.tracker import HandTracker
@@ -75,7 +76,7 @@ def main():
     ap.add_argument("--eval", type=float, default=1.0, help="scored seconds at the end of each phase")
     ap.add_argument("--enter", type=float, default=ENTER_MM)
     ap.add_argument("--exit", type=float, default=EXIT_MM)
-    ap.add_argument("--alpha", type=float, default=0.4, help="EMA alpha of the tracker")
+    add_filter_args(ap)
     ap.add_argument("--auto", action="store_true", help="start without SPACE (unattended smoke test)")
     args = ap.parse_args()
 
@@ -83,7 +84,7 @@ def main():
     model.warmup()
     cam = RGBDCamera()
     cam.start()
-    tracker = HandTracker(cam.intrinsics, cam.depth_scale, model, "ema", {"alpha": args.alpha},
+    tracker = HandTracker(cam.intrinsics, cam.depth_scale, model, *filter_from_args(args),
                           pinch=PinchDetector(args.enter, args.exit))
 
     lead_in = 3.0
@@ -167,7 +168,7 @@ def main():
 
     results = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
-        "enter_mm": args.enter, "exit_mm": args.exit, "ema_alpha": args.alpha,
+        "enter_mm": args.enter, "exit_mm": args.exit, "filter": args.filter, "filter_params": filter_from_args(args)[1],
         "phase_s": args.phase, "eval_s": args.eval,
         **summ,
         "state_changes": transitions, "ideal_state_changes": n_phases,

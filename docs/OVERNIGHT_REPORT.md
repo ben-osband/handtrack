@@ -73,10 +73,14 @@ Inference for the next frame therefore overlaps with drawing the current one.
     palm depth. This is the proposal's fallback.
   - `palm_frame()` gives the palm's orientation, for the optional rotation feature.
 - **`filtering.py`**: smooths the 3D points over time.
+  - `OneEuroFilter` is **the default** (min-cutoff 0.5 Hz, beta 0.01). It is an exponential
+    average whose strength depends on speed: heavy smoothing while the hand is still, light
+    smoothing while it moves. So it doesn't trade jitter against lag the way a fixed average
+    does.
   - `ExpFilter` is the proposal's exponential moving average: P_f = a·P + (1 − a)·P_f.
-    Smaller `a` means steadier but slower.
-  - `OneEuroFilter` is an alternative that smooths heavily when the hand is still and lightly
-    when it moves.
+    Smaller `a` means steadier but slower. Use it with `--filter ema`.
+  - The app, req4 and req5 share the same options: `--filter`, `--alpha`, `--min-cutoff`
+    and `--beta`.
   - Both hold the last value through a missing frame and reset when the hand is lost, so a new
     hand doesn't slide in from the old position.
 - **`gestures.py`**: `PinchDetector` decides pinched or released from the 3D distance between
@@ -115,8 +119,8 @@ Inference for the next frame therefore overlaps with drawing the current one.
   - `VisionThread` runs the camera and tracker in the background.
   - `--sim` replaces the camera with `Autopilot`, a scripted hand that does the task, to
     test the logic and graphics alone.
-  - Other flags: `--rotation` (turn a grabbed cube with your palm), `--invert-z`, `--alpha`,
-    `--enter`/`--exit`, `--fullscreen`.
+  - Other flags: `--rotation` (turn a grabbed cube with your palm), `--invert-z`,
+    `--filter`/`--min-cutoff`/`--beta`/`--alpha`, `--enter`/`--exit`, `--fullscreen`.
   - Keys: **C** recentre, **R** restart, **ESC** quit.
   - Results are saved to `results/req6_*.json` or `results/req7_*.json`.
 - **`viz.py`**: a small helper that draws the text panels on camera images.
@@ -252,6 +256,15 @@ sudo jetson_clocks                     # once per boot: steadier 30 FPS (see Fin
 
 ## Findings and decisions
 
+- **Filter: One-Euro instead of the proposal's exponential average (Dec 10).**
+  - A fixed exponential average has to trade jitter at rest against lag while moving.
+  - You tried One-Euro live with the default constants (min-cutoff 0.5 Hz, beta 0.01) and
+    chose it.
+  - At rest it smooths about 6 times harder than the exponential average with α = 0.4.
+    Above roughly 300 mm/s it responds about as fast.
+  - It is still a first-order exponential filter, the proposal's filter with an adaptive
+    α, so the Requirement 4 criterion (stable position) is measured the same way.
+  - The proposal's filter remains available with `--filter ema`.
 - **Model v2.**
   - The first model left a bent finger straight, because its training set is almost all open
     palms, sideways hands and thumbs up/down.
@@ -294,7 +307,9 @@ sudo jetson_clocks                     # once per boot: steadier 30 FPS (see Fin
 
 | What | Where | Default |
 |---|---|---|
-| Filter strength (EMA alpha) | `--alpha` on the app / req4 / req5 | 0.4 (≈ 67 ms lag) |
+| Filter | `--filter` on the app / req4 / req5 | `one_euro` |
+| One-Euro smoothing at rest / speed response | `--min-cutoff` / `--beta` | 0.5 Hz / 0.01 |
+| EMA strength (with `--filter ema`) | `--alpha` | 0.4 (≈ 67 ms lag) |
 | Pinch thresholds | `--enter/--exit`, or `handtrack/gestures.py` | 30 / 50 mm |
 | Hand→scene gain and centre | `HandMapping` in `handtrack/interaction.py`; **C** key | 150/130/130 mm per unit |
 | Placement tolerance / grab radius | `PLACE_TOL` in `handtrack/app.py`, `Interaction(grab_radius=)` | 0.12/0.12/0.15, 0.3 |

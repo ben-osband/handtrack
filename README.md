@@ -36,7 +36,7 @@ run_demo.sh     standalone launcher (Requirement 8)
 | `camera.py` | `RGBDCamera`: 640x480 RGB + depth at 30 fps, hardware depth-to-color alignment |
 | `hand_pose.py` | `HandPoseModel`: 21 hand keypoints on the GPU (TensorRT); `detect()` = most confident hand, `detect_all()` = every hand; skeleton drawing; `python -m handtrack.hand_pose --export` builds the TensorRT engine |
 | `geometry.py` | Keypoint → 3D (mm): robust "foreground" depth window, deprojection, palm-depth fallback, palm orientation |
-| `filtering.py` | Exponential (EMA) filter from the proposal, optional dead zone; One-Euro alternative |
+| `filtering.py` | One-Euro filter (default: speed-adaptive smoothing) and the proposal's exponential (EMA) filter; shared `--filter` options |
 | `gestures.py` | `PinchDetector`: thumb–index 3D distance with hysteresis (enter < 30 mm, exit > 50 mm) |
 | `tracker.py` | `HandTracker`: frame → keypoints → 3D → filter → pinch → `HandState` (palm centre, pinch point) |
 | `interaction.py` | Hand → scene mapping, grab/move/release state machine, placement on targets (no graphics) |

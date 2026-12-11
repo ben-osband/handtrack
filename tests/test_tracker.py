@@ -19,7 +19,7 @@ def make_hand(u=320.0, v=240.0):
 
 def test_tracker_reconstructs_and_filters():
     depth = np.full((480, 640), 500, np.uint16)
-    tr = HandTracker(INTR, model=NoModel(), filter_kw={"alpha": 0.5})
+    tr = HandTracker(INTR, model=NoModel(), filter_kind="ema", filter_kw={"alpha": 0.5})
     st = tr.update_from_hand(make_hand(), depth, 0.0)
     assert st.detected and st.tracking
     assert st.raw[INDEX_TIP, 2] == 500 and st.raw[THUMB_TIP, 2] == 500
@@ -47,7 +47,7 @@ def test_short_dropout_holds_long_dropout_resets():
 
 def test_tracker_pinch_state():
     depth = np.full((480, 640), 500, np.uint16)
-    tr = HandTracker(INTR, model=NoModel(), filter_kw={"alpha": 1.0})
+    tr = HandTracker(INTR, model=NoModel(), filter_kind="ema", filter_kw={"alpha": 1.0})
     h = make_hand()
     h.xy[THUMB_TIP] = [300, 240]
     h.xy[INDEX_TIP] = [400, 240]                  # 100 px apart at 500 mm ~ 97 mm

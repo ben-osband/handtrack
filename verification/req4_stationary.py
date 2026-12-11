@@ -17,9 +17,9 @@ filter's time constant at the measured frame rate.
 Output: results/req4_<time>.json, .png (traces), .npz (raw trace).
 
 Usage:
-  python verification/req4_stationary.py                       # EMA, alpha 0.4
-  python verification/req4_stationary.py --alpha 0.2
-  python verification/req4_stationary.py --filter one_euro
+  python verification/req4_stationary.py                       # One-Euro (the default)
+  python verification/req4_stationary.py --filter ema           # the proposal's EMA, alpha 0.4
+  python verification/req4_stationary.py --filter ema --alpha 0.2
 """
 
 import argparse
@@ -37,7 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for `
 
 from handtrack import RESULTS_DIR  # noqa: E402
 from handtrack.camera import RGBDCamera
-from handtrack.filtering import ExpFilter, OneEuroFilter, lag_frames, peak_to_peak
+from handtrack.filtering import (ExpFilter, OneEuroFilter, add_filter_args, describe_filter, filter_from_args,
+                                 lag_frames, peak_to_peak)
 from handtrack.geometry import PALM
 from handtrack.hand_pose import INDEX_TIP, THUMB_TIP, WRIST, HandPoseModel, draw_hand
 from handtrack.tracker import HandTracker
@@ -89,20 +90,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--duration", type=float, default=10.0)
     ap.add_argument("--countdown", type=float, default=3.0)
-    ap.add_argument("--filter", choices=["ema", "one_euro"], default="ema")
-    ap.add_argument("--alpha", type=float, default=0.4, help="EMA alpha")
+    add_filter_args(ap)
     ap.add_argument("--dead-zone", type=float, default=0.0, help="mm")
     ap.add_argument("--auto", action="store_true", help="start without SPACE (unattended smoke test)")
     args = ap.parse_args()
 
-    fkw = {"alpha": args.alpha} if args.filter == "ema" else {}
+    fkind, fkw = filter_from_args(args)
     fkw["dead_zone_mm"] = args.dead_zone
 
     model = HandPoseModel()
     model.warmup()
     cam = RGBDCamera()
     cam.start()
-    tracker = HandTracker(cam.intrinsics, cam.depth_scale, model, args.filter, fkw)
+    tracker = HandTracker(cam.intrinsics, cam.depth_scale, model, fkind, fkw)
 
     t_rec0 = None                 # host time recording starts (after countdown)
     rec_t, rec_raw, rec_filt, rec_det = [], [], [], []
@@ -135,7 +135,7 @@ def main():
             palm = st.palm
             lines = [status,
                      "palm  " + ("  ".join(f"{v:6.0f}" for v in palm) if np.isfinite(palm).all() else "no hand"),
-                     f"filter {args.filter} " + (f"a={args.alpha}" if args.filter == "ema" else "")]
+                     f"filter {describe_filter(fkind, fkw)}"]
             draw_panel(view, lines, color=(0, 0, 255) if t_rec0 and now >= t_rec0 else (255, 255, 255))
             cv2.imshow(window, view)
             key = cv2.waitKey(1) & 0xFF

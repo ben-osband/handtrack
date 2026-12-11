@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from handtrack.camera import Intrinsics, RGBDFrame
-from handtrack.filtering import make_filter
+from handtrack.filtering import DEFAULT_FILTER, make_filter
 from handtrack.geometry import PALM, keypoints_to_3d, palm_frame
 from handtrack.gestures import PinchDetector, pinch_distance
 from handtrack.hand_pose import INDEX_TIP, KEY_LANDMARKS, THUMB_TIP, Hand, HandPoseModel
@@ -53,12 +53,12 @@ class HandState:
 
 class HandTracker:
     def __init__(self, intrinsics: Intrinsics, depth_scale: float = 1.0, model: HandPoseModel | None = None,
-                 filter_kind: str = "ema", filter_kw: dict | None = None, max_missing: int = 5,
+                 filter_kind: str = DEFAULT_FILTER, filter_kw: dict | None = None, max_missing: int = 5,
                  depth_radius: int = 4, pinch: PinchDetector | None = None):
         self.intr = intrinsics
         self.depth_scale = depth_scale
         self.model = model or HandPoseModel()
-        self.filter = make_filter(filter_kind, **(filter_kw or {"alpha": 0.4}))
+        self.filter = make_filter(filter_kind, **(filter_kw or {}))
         self.pinch = pinch or PinchDetector()
         self.max_missing = max_missing
         self.depth_radius = depth_radius

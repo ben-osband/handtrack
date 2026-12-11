@@ -10,8 +10,13 @@ final value after ln(0.37) / ln(1 - a) frames (lag_frames()).
 
 OneEuroFilter (Casiez et al., CHI 2012) is the same EMA but with a cutoff
 that rises with speed: heavy smoothing while the hand is still, little lag
-while it moves. It is provided as an alternative for tuning; ExpFilter
-remains the default.
+while it moves. It is the default (DEFAULT_FILTER): in live use the EMA
+had to trade jitter at rest against lag while moving, and One-Euro at
+min_cutoff 0.5 Hz, beta 0.01 felt better on both. The EMA from the proposal
+stays available (--filter ema).
+
+add_filter_args() / filter_from_args() give every entry point (app, req4,
+req5) the same --filter / --alpha / --min-cutoff / --beta options.
 
 Both filters take arrays of points of any shape (..., 3), treat NaN as
 "no measurement this frame" (the previous output is held), and reset() when
@@ -108,7 +113,37 @@ def _apply_dead_zone(new, prev_out, dz):
     return np.where(hold, prev_out, new)
 
 
-def make_filter(kind: str = "ema", **kw):
+DEFAULT_FILTER = "one_euro"
+ONE_EURO_MIN_CUTOFF = 0.5   # Hz: smoothing at rest
+ONE_EURO_BETA = 0.01        # per mm/s: how fast the cutoff rises with speed
+EMA_ALPHA = 0.4
+
+
+def add_filter_args(ap):
+    """Add --filter / --alpha / --min-cutoff / --beta to an argparse parser."""
+    ap.add_argument("--filter", choices=["one_euro", "ema"], default=DEFAULT_FILTER,
+                    help="position smoothing: one_euro (default) or ema (the proposal's EMA)")
+    ap.add_argument("--alpha", type=float, default=EMA_ALPHA, help="EMA alpha (with --filter ema)")
+    ap.add_argument("--min-cutoff", type=float, default=ONE_EURO_MIN_CUTOFF,
+                    help="One-Euro smoothing at rest, Hz (lower = steadier)")
+    ap.add_argument("--beta", type=float, default=ONE_EURO_BETA,
+                    help="One-Euro speed response (higher = less lag while moving)")
+
+
+def filter_from_args(args) -> tuple[str, dict]:
+    """(kind, params) for make_filter / HandTracker from add_filter_args() options."""
+    if args.filter == "ema":
+        return "ema", {"alpha": args.alpha}
+    return "one_euro", {"min_cutoff": args.min_cutoff, "beta": args.beta}
+
+
+def describe_filter(kind: str, params: dict) -> str:
+    if kind == "ema":
+        return f"ema a={params.get('alpha')}"
+    return f"one_euro {params.get('min_cutoff')} Hz, beta {params.get('beta')}"
+
+
+def make_filter(kind: str = DEFAULT_FILTER, **kw):
     if kind == "ema":
         return ExpFilter(**kw)
     if kind == "one_euro":
