@@ -329,15 +329,11 @@ def build_overlays(ren: Renderer, task, it: Interaction, cam_img, fps: int, now:
     stats = hud.stats_box(TOP_BAR_H, tuple(task.stats(now)))
     out.append((stats, W - stats.shape[1], 0))
     b = task.banner(now)
-    o = it.grabbed
     if b is not None:
         text, sub, big = b
         img = hud.banner(text, big, sub)
         y = TOP_BAR_H + 40 if big else H - img.shape[0] - 40    # results card up high, clear of the scene
         out.append((img, pw + (vw - img.shape[1]) // 2, y))
-    elif o is not None and o.target is not None and not o.placed:
-        img = hud.guide_card(o.name, o.color, o.target - o.pos, PLACE_TOL)
-        out.append((img, W - img.shape[1] - 32, H - img.shape[0] - 32))
     return out
 
 

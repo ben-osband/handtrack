@@ -184,63 +184,6 @@ def stats_box(h: int, stats: tuple) -> np.ndarray:
     return _to_bgr(img)
 
 
-# ---------------------------------------------------------------- guide card
-AXES = [("left", "right"), ("down", "up"), ("farther", "closer")]   # world -/+ X, Y, Z
-
-
-GUIDE_W, GUIDE_H = 620, 228
-_TX0, _TX1 = 128, GUIDE_W - 150          # meter track ends
-
-
-def _row_y(i):
-    return 86 + i * 50
-
-
-@lru_cache(maxsize=64)
-def _guide_static(name: str, color: tuple, tol: tuple, ok: tuple, toward: tuple) -> np.ndarray:
-    img = Image.new("RGBA", (GUIDE_W, GUIDE_H), (*PANEL_BG, 225))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((22, 22, 46, 46), 5, fill=rgb(color))
-    if all(ok):
-        d.text((60, 34), "Let go to drop it in place", font=font(26, "bold"), fill=GOOD, anchor="lm")
-    else:
-        d.text((60, 34), f"Move the {cube_name(name)} to its outline", font=font(26, "bold"), fill=TEXT,
-               anchor="lm")
-    mid = (_TX0 + _TX1) / 2
-    for i, ((neg, pos), t, good, side) in enumerate(zip(AXES, tol, ok, toward)):
-        y = _row_y(i)
-        # the side to move toward is bright; the other is dim
-        d.text((_TX0 - 14, y), neg, font=font(19, "medium" if side < 0 and not good else "regular"),
-               fill=WARN if side < 0 and not good else DIM, anchor="rm")
-        d.text((_TX1 + 14, y), pos, font=font(19, "medium" if side > 0 and not good else "regular"),
-               fill=WARN if side > 0 and not good else DIM, anchor="lm")
-        d.rounded_rectangle((_TX0, y - 4, _TX1, y + 4), 4, fill=LINE)
-        zone = t / GUIDE_SPAN * (_TX1 - _TX0) / 2
-        d.rounded_rectangle((mid - zone, y - 7, mid + zone, y + 7), 5, fill=(*GOOD, 200 if good else 90))
-        if good:
-            _check(d, GUIDE_W - 60, y - 12, 24, GOOD, 4)
-    return _to_bgr(img)
-
-
-GUIDE_SPAN = 1.0      # world units from the centre of a meter to its end
-
-
-def guide_card(name: str, color, to_target: np.ndarray, tol: np.ndarray) -> np.ndarray:
-    """While a cube is held: one meter per axis showing which way to move it.
-    to_target = target - position (world units); the dot sits on the side to move toward,
-    and the green zone in the middle is the placement tolerance."""
-    ok = tuple(bool(v) for v in np.abs(to_target) <= tol)
-    toward = tuple(int(np.sign(v)) for v in to_target)
-    img = _guide_static(name, tuple(color), tuple(float(v) for v in tol), ok, toward).copy()
-    mid = (_TX0 + _TX1) / 2
-    for i, (e, good) in enumerate(zip(to_target, ok)):
-        mx = int(round(mid + float(np.clip(e / GUIDE_SPAN, -1, 1)) * (_TX1 - _TX0) / 2))
-        col = GOOD if good else WARN
-        cv2.circle(img, (mx, _row_y(i)), 13, (*PANEL_BG[::-1], 255), -1, cv2.LINE_AA)
-        cv2.circle(img, (mx, _row_y(i)), 11, (*col[::-1], 255), -1, cv2.LINE_AA)
-    return img
-
-
 # ------------------------------------------------------------------- banners
 @lru_cache(maxsize=16)
 def banner(text: str, big: bool = False, sub: str | None = None) -> np.ndarray:
