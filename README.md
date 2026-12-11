@@ -24,7 +24,7 @@ training/       hand-pose model training (runs on the Pitt CRC)
 models/         trained models: hand_v2 (in use), hand_v8n (first model)
 results/        JSON results of the requirement tests
 tests/          unit tests
-deploy/         desktop icon for the standalone demo
+deploy/         desktop icon and clock boot service for the standalone demo
 docs/           report and screenshots
 run_demo.sh     standalone launcher (Requirement 8)
 ```
@@ -109,8 +109,15 @@ and works with no network at all (no sudo needed):
 unshare -rn python verification/req8_standalone_check.py -- --max-seconds 30
 ```
 
-For the steadiest 30 FPS, run `sudo jetson_clocks` once per boot (the Jetson
-otherwise scales its GPU clock down between frames).
+For the steadiest 30 FPS the clocks are locked at maximum (the Jetson
+otherwise scales its GPU clock down between frames). A boot service does this
+automatically; install it once:
+
+```bash
+sudo cp deploy/jetson-clocks.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now jetson-clocks.service
+```
 
 ## Training the hand-pose model (Pitt CRC)
 

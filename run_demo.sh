@@ -20,11 +20,14 @@ if command -v xscreensaver-command >/dev/null; then
       done ) &
 fi
 
-# Max clocks give the steadiest 30 FPS; only possible if sudo needs no password here
-if sudo -n jetson_clocks 2>/dev/null; then
+# Max clocks give the steadiest 30 FPS. deploy/jetson-clocks.service sets them at
+# boot; otherwise try here (only works if sudo needs no password)
+if systemctl is-active --quiet jetson-clocks.service; then
+    echo "jetson_clocks: on (boot service)"
+elif sudo -n jetson_clocks 2>/dev/null; then
     echo "jetson_clocks: on"
 else
-    echo "jetson_clocks: skipped (run 'sudo jetson_clocks' once for steadier FPS)"
+    echo "jetson_clocks: off (install deploy/jetson-clocks.service, see README)"
 fi
 
 exec python -m handtrack.app --fullscreen "$@"

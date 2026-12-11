@@ -1,0 +1,25 @@
+# Lock the Jetson's CPU, GPU and memory clocks at their maximum on every boot,
+# so the hand-tracking pipeline gets a steady 30 FPS without running
+# `sudo jetson_clocks` by hand. Runs after nvpmodel.service, which sets the
+# power mode (MAXN_SUPER) and would otherwise reset the clocks.
+#
+# Install (once):
+#   sudo cp deploy/jetson-clocks.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now jetson-clocks.service
+# Undo:
+#   sudo systemctl disable --now jetson-clocks.service
+#   sudo rm /etc/systemd/system/jetson-clocks.service
+
+[Unit]
+Description=Lock Jetson clocks at maximum (jetson_clocks)
+After=nvpmodel.service
+Wants=nvpmodel.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/jetson_clocks
+
+[Install]
+WantedBy=multi-user.target
