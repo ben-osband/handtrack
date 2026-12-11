@@ -25,7 +25,7 @@ models/         trained models: hand_v2 (in use), hand_v8n (first model)
 results/        JSON results of the requirement tests
 tests/          unit tests
 deploy/         desktop icon for the standalone demo
-docs/           report and screenshots
+docs/           screenshots
 run_demo.sh     standalone launcher (Requirement 8)
 ```
 
